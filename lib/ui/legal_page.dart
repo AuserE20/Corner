@@ -23,7 +23,7 @@ List<_Sec> _sections(bool ar) => ar
             '1. الترخيص',
             'يمنحك المطوّر ($kDeveloperName) ترخيصًا شخصيًا وغير حصري وغير قابل للنقل وقابلًا للإلغاء لاستخدام التطبيق على أجهزة Apple التي تملكها أو تتحكم بها، وفق هذه الشروط وشروط خدمات الوسائط من Apple. الكود المصدري منشور برخصة MIT، وهي تحكم الكود المصدري، بينما تحكم هذه الشروط استخدامك للتطبيق الموزَّع.'),
         _Sec('2. ملفاتك وخصوصيتك',
-            'يشغّل شغل ملفات الوسائط المخزّنة على جهازك. لا توجد حسابات ولا إعلانات ولا أدوات تحليل، ولا يرفع التطبيق ملفاتك ولا يجمع بيانات شخصية. تبقى مكتبتك ومفضلتك وإعداداتك على جهازك. أنت وحدك المسؤول عن الملفات التي تستوردها وعن امتلاكك الحق في تشغيلها.'),
+            'يشغّل Corner ملفات الوسائط المخزّنة على جهازك. لا توجد حسابات ولا إعلانات ولا أدوات تحليل، ولا يرفع التطبيق ملفاتك ولا يجمع بيانات شخصية. تبقى مكتبتك ومفضلتك وإعداداتك على جهازك. أنت وحدك المسؤول عن الملفات التي تستوردها وعن امتلاكك الحق في تشغيلها.'),
         _Sec('3. الاستخدام المقبول', 'توافق على عدم:', [
           'استخدام التطبيق لانتهاك حقوق النشر أو أي حقوق أخرى لأي شخص.',
           'نسخ التطبيق أو تعديله أو عكس هندسته أو إعادة توزيعه إلا بما تسمح به رخصة MIT.',
@@ -55,7 +55,7 @@ List<_Sec> _sections(bool ar) => ar
         _Sec('1. License',
             'The Developer ($kDeveloperName) grants you a personal, non-exclusive, non-transferable, revocable license to use the App on Apple devices you own or control, subject to these Terms and the Apple Media Services Terms. The App\'s source code is released under the MIT License; that license governs the source code, while these Terms govern your use of the distributed App.'),
         _Sec('2. Your files and privacy',
-            'Shaghal plays media files stored on your device. It has no accounts, no ads and no analytics, and it does not upload your files or collect personal data. Your library, favorites and settings stay on your device. You remain solely responsible for the files you import and for having the right to play them.'),
+            'Corner plays media files stored on your device. It has no accounts, no ads and no analytics, and it does not upload your files or collect personal data. Your library, favorites and settings stay on your device. You remain solely responsible for the files you import and for having the right to play them.'),
         _Sec('3. Acceptable use', 'You agree not to:', [
           'use the App to infringe copyright or other rights of anyone;',
           'copy, modify, reverse engineer or redistribute the App except as the MIT License allows;',
@@ -139,8 +139,8 @@ class TermsPage extends ConsumerWidget {
                       const SizedBox(height: 14),
                       Text(
                         s.t(
-                            'تحكم هذه الشروط استخدامك لتطبيق شغل، وهو مشغّل صوت وفيديو يعمل دون إنترنت على iOS. باستخدامك التطبيق فأنت توافق عليها.',
-                            'These Terms govern your use of Shaghal, an offline audio and video player for iOS. By using the App you agree to them.'),
+                            'تحكم هذه الشروط استخدامك لتطبيق Corner، وهو مشغّل صوت وفيديو يعمل دون إنترنت على Android. باستخدامك التطبيق فأنت توافق عليها.',
+                            'These Terms govern your use of Corner, an offline audio and video player for Android. By using the App you agree to them.'),
                         style: const TextStyle(fontSize: 15, height: 1.5),
                       ),
                       for (final sec in secs) ...[

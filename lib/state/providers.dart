@@ -201,11 +201,28 @@ class LibraryNotifier extends AsyncNotifier<List<MediaItem>> {
   }
 }
 
+/// ينشئ مجلد المكتبة باسم Corner تحت المسار المعطى، ويرحّل مجلد Korner القديم
+/// (اسم التطبيق قبل إعادة التسمية) لو لسه موجود. لو الترحيل فشل بنرجع المسار
+/// القديم عشان ملفات المستخدم ما تضيّش.
+String _libraryRootUnder(String basePath) {
+  final root = p.join(basePath, 'Corner');
+  final legacy = p.join(basePath, 'Korner');
+  if (!Directory(root).existsSync() && Directory(legacy).existsSync()) {
+    try {
+      Directory(legacy).renameSync(root);
+    } on FileSystemException {
+      return legacy;
+    }
+  }
+  Directory(root).createSync(recursive: true);
+  return root;
+}
+
 /// جذر المكتبة. iOS: Documents بتاع التطبيق (بيظهر في تطبيق «الملفات»).
-/// أندرويد: فولدر Shaghal جوّه مساحة التطبيق الخارجية (بتبان على الكمبيوتر بكابل
+/// أندرويد: فولدر Corner جوّه مساحة التطبيق الخارجية (بتبان على الكمبيوتر بكابل
 /// USB وفي أي file manager بيوصل لـ Android/data)، وبيرجع لمساحة التطبيق الداخلية
 /// لو مفيش مساحة خارجية.
-/// غير كده (للتجربة على Windows): فولدر Shaghal جوّه Documents.
+/// غير كده (للتجربة على Windows): فولدر Corner جوّه Documents.
 Future<String> libraryRootPath() async {
   if (Platform.isAndroid) {
     Directory? base;
@@ -215,15 +232,11 @@ Future<String> libraryRootPath() async {
       base = null;
     }
     base ??= await getApplicationDocumentsDirectory();
-    final root = p.join(base.path, 'Korner');
-    Directory(root).createSync(recursive: true);
-    return root;
+    return _libraryRootUnder(base.path);
   }
   final docs = await getApplicationDocumentsDirectory();
   if (!Platform.isIOS) {
-    final root = p.join(docs.path, 'Korner');
-    Directory(root).createSync(recursive: true);
-    return root;
+    return _libraryRootUnder(docs.path);
   }
   // iOS بيعرض فولدر التطبيق في «الملفات» بس لما يبقى فيه ملف، فبنحط README.
   final readme = File(p.join(docs.path, 'README.txt'));
@@ -778,7 +791,7 @@ final thumbProvider = FutureProvider.family<String?, String>(
 
 // ───────────────────────── التحميل والمشاركة ─────────────────────────
 
-/// رابط جاي من Share Sheet أو Deep Link (shaghal://download?url=...).
+/// رابط جاي من Share Sheet أو Deep Link — محجوز لاستيراد قادم، غير مستخدم حاليًا.
 class IncomingShareUrlNotifier extends Notifier<String?> {
   @override
   String? build() => null;
