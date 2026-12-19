@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
+import '../models/media_item.dart';
 import '../state/providers.dart';
 import 'artwork.dart';
 import 'glass.dart';
@@ -258,6 +259,139 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
   }
 }
 
+/// تدرّج زر التشغيل الرئيسي: بنفسجي → بنفسجي فاتح → سماوي (to-tr).
+const _kPlayGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [
+    NaghmColors.violetDeep,
+    NaghmColors.violet,
+    NaghmColors.cyanDeep,
+  ],
+);
+
+/// زر دائري موحّد لشريط الأدوات: سطح + حد خفيف زي التصميم.
+class _CircleBtn extends StatelessWidget {
+  const _CircleBtn({
+    required this.icon,
+    required this.iconSize,
+    required this.color,
+    required this.onTap,
+    this.size = 36,
+  });
+
+  final IconData icon;
+  final double iconSize;
+  final Color color;
+  final VoidCallback onTap;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        hoverColor: scheme.surfaceContainerHigh,
+        child: Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: scheme.surfaceContainer,
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.7),
+            ),
+          ),
+          child: Icon(icon, size: iconSize, color: color),
+        ),
+      ),
+    );
+  }
+}
+
+/// زر نقل في الشبكة الخماسية: rounded-xl بسطح وحدود خفيفة (h-12).
+class _DeckBtn extends StatelessWidget {
+  const _DeckBtn({
+    required this.icon,
+    required this.iconSize,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final double iconSize;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(NaghmRadii.lg),
+        onTap: onTap,
+        hoverColor: scheme.surfaceContainerHigh,
+        child: Container(
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(NaghmRadii.lg),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.6),
+            ),
+          ),
+          child: Icon(icon, size: iconSize, color: color),
+        ),
+      ),
+    );
+  }
+}
+
+/// زر التشغيل الرئيسي: تدرّج + توهج بنفسجي + ارتفاع أطول (h-14 pill).
+class _PlayBtn extends StatelessWidget {
+  const _PlayBtn({required this.playing, required this.onTap});
+
+  final bool playing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Container(
+          height: 56,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: _kPlayGradient,
+            boxShadow: [
+              BoxShadow(
+                color: NaghmColors.violet.withValues(alpha: 0.45),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Icon(
+            playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+            size: 26,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class FullPlayerPage extends ConsumerStatefulWidget {
   const FullPlayerPage({super.key});
 
@@ -276,202 +410,582 @@ class _FullPlayerPageState extends ConsumerState<FullPlayerPage> {
     final playing = ref.watch(playingProvider).value ?? false;
     final shuffle = ref.watch(shuffleProvider).value ?? false;
     final s = ref.watch(stringsProvider);
+    final lang = ref.watch(langProvider);
+    final scheme = Theme.of(context).colorScheme;
+    final palette = Theme.of(context).extension<NaghmPalette>()!;
+    final dur = ref.watch(durationProvider).value ?? Duration.zero;
     final isFav = item != null &&
         ref.watch(favoritesProvider.select((f) => f.contains(favKey(item))));
+    final isVideo = item?.isVideo ?? false;
+    final langTarget = lang == AppLang.ar ? 'EN' : 'AR';
 
-    return Rtl(child: Scaffold(
-      body: GlassBackground(
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                // الرجوع دايماً على الشمال (زي iOS وسحب الحافة)، والعنوان بيتبع اتجاه اللغة
-                Row(
-                  textDirection: TextDirection.ltr,
-                  children: [
-                    GlassIconButton(
-                      icon: Icons.chevron_left_rounded,
-                      size: 46,
-                      iconSize: 30,
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                    const SizedBox(width: 10),
-                    if (item != null) ...[
-                      GlassIconButton(
-                        icon: isFav
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        size: 46,
-                        tint: isFav ? Theme.of(context).colorScheme.tertiary : null,
-                        onPressed: () =>
-                            ref.read(favoritesProvider.notifier).toggle(item),
-                      ),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: Text(
-                        item?.name ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
+    // فهرس التراك الحالي في القائمة + التالي لـ Up Next.
+    final qIdx = ctrl.player.state.playlist.index;
+    final nextItem =
+        (qIdx + 1 < ctrl.queue.length) ? ctrl.queue[qIdx + 1] : null;
+
+    return Rtl(
+      child: Scaffold(
+        body: GlassBackground(
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                NaghmSpacing.pageMargin,
+                8,
+                NaghmSpacing.pageMargin,
+                12,
+              ),
+              child: Column(
+                children: [
+                  // ── الشريط العلوي (Always LTR): رجوع + NAGHM // 01 + لغة + مفضلة ──
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Container(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: scheme.outlineVariant
+                                .withValues(alpha: 0.6),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Expanded(
-                  child: (item?.isVideo ?? false)
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(24),
-                          child: Video(
-                            controller: ctrl.video,
-                            controls: NoVideoControls,
+                      child: Row(
+                        children: [
+                          _CircleBtn(
+                            icon: Icons.chevron_left_rounded,
+                            iconSize: 22,
+                            color: scheme.onSurface,
+                            onTap: () => Navigator.of(context).pop(),
                           ),
-                        )
-                      : (item == null
-                          ? const SizedBox.shrink()
-                          : Center(
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 340,
-                                  maxHeight: 340,
+                          const SizedBox(width: 10),
+                          Text(
+                            'NAGHM',
+                            style: NaghmText.labelLg.copyWith(
+                              fontFamily: NaghmFonts.display,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '// ${(qIdx + 1).clamp(0, 99).toString().padLeft(2, '0')}',
+                            style: NaghmText.monoMd
+                                .copyWith(color: scheme.secondary),
+                          ),
+                          const Spacer(),
+                          Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              borderRadius:
+                                  BorderRadius.circular(NaghmRadii.pill),
+                              onTap: () =>
+                                  ref.read(langProvider.notifier).toggle(),
+                              hoverColor: scheme.surfaceContainerHigh,
+                              child: Container(
+                                height: 36,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: scheme.surfaceContainer,
+                                  borderRadius:
+                                      BorderRadius.circular(NaghmRadii.pill),
+                                  border: Border.all(
+                                    color: scheme.outlineVariant
+                                        .withValues(alpha: 0.7),
+                                  ),
                                 ),
-                                child: AspectRatio(
-                                  aspectRatio: 1,
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(36),
-                                      boxShadow: const [
-                                        BoxShadow(
-                                          color: Colors.black54,
-                                          blurRadius: 40,
-                                          offset: Offset(0, 20),
-                                        ),
-                                      ],
+                                child: Text(
+                                  langTarget,
+                                  style: NaghmText.monoMd.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                    letterSpacing: 0,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          _CircleBtn(
+                            icon: isFav
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            iconSize: 18,
+                            color: scheme.tertiary,
+                            onTap: item == null
+                                ? () {}
+                                : () => ref
+                                    .read(favoritesProvider.notifier)
+                                    .toggle(item),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // ── المحتوى ──
+                  Expanded(
+                    child: Column(
+                      children: [
+                        if (isVideo)
+                          Expanded(
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 6),
+                              child: ClipRRect(
+                                borderRadius:
+                                    BorderRadius.circular(NaghmRadii.lg),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(
+                                        NaghmRadii.lg),
+                                    border: Border.all(
+                                      color: scheme.outlineVariant
+                                          .withValues(alpha: 0.6),
                                     ),
-                                    child: LayoutBuilder(
-                                      builder: (context, bc) => Artwork(
-                                        path: item.path,
-                                        size: bc.maxWidth,
-                                        radius: 36,
-                                        iconSize: bc.maxWidth * 0.35,
-                                      ),
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(
+                                        NaghmRadii.lg),
+                                    child: Video(
+                                      controller: ctrl.video,
+                                      controls: NoVideoControls,
                                     ),
                                   ),
                                 ),
                               ),
-                            )),
-                ),
-                const SizedBox(height: 16),
-                // الشريط والأزرار دايماً LTR: السابق شمال والتالي يمين، والتقدّم من الشمال لليمين.
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Column(
-                    children: [
-                      const Glass(
-                        radius: 28,
-                        padding: EdgeInsets.fromLTRB(12, 6, 12, 12),
-                        child: _SeekBody(),
-                      ),
-                      const SizedBox(height: 18),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          GlassIconButton(
-                            icon: Icons.skip_previous_rounded,
-                            size: 54,
-                            iconSize: 30,
-                            onPressed: ctrl.player.previous,
-                          ),
-                          GlassIconButton(
-                            icon: Icons.replay_10_rounded,
-                            size: 54,
-                            iconSize: 28,
-                            onPressed: () => ctrl.player.seek(
-                              ctrl.player.state.position -
-                                  const Duration(seconds: 10),
                             ),
-                          ),
-                          GlassIconButton(
-                            icon: playing
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
-                            size: 76,
-                            iconSize: 42,
-                            tint: NaghmColors.violet,
-                            onPressed: ctrl.player.playOrPause,
-                          ),
-                          GlassIconButton(
-                            icon: Icons.forward_10_rounded,
-                            size: 54,
-                            iconSize: 28,
-                            onPressed: () => ctrl.player.seek(
-                              ctrl.player.state.position +
-                                  const Duration(seconds: 10),
-                            ),
-                          ),
-                          GlassIconButton(
-                            icon: Icons.skip_next_rounded,
-                            size: 54,
-                            iconSize: 30,
-                            onPressed: ctrl.player.next,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          GlassIconButton(
-                            icon: Icons.shuffle_rounded,
-                            size: 46,
-                            iconSize: 22,
-                            tint: shuffle ? NaghmColors.violet : null,
-                            onPressed: () => ctrl.player.setShuffle(!shuffle),
-                          ),
-                          const SizedBox(width: 14),
-                          GestureDetector(
-                            onTap: () {
-                              setState(() =>
-                                  _rateIndex = (_rateIndex + 1) % _rates.length);
-                              ctrl.player.setRate(_rates[_rateIndex]);
-                            },
-                            child: Glass(
-                              interactive: true,
-                              radius: 20,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 18, vertical: 10),
-                              child: Text(
-                                '${s.t('السرعة', 'Speed')} ${_rates[_rateIndex]}x',
-                                style: TextStyle(
-                                  color: context.fg,
-                                  fontWeight: FontWeight.w600,
+                          )
+                        else if (item != null)
+                          Expanded(
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 340,
+                                  maxHeight: 400,
                                 ),
+                                child: _artworkFrame(
+                                    item, s, palette, scheme),
                               ),
                             ),
+                          )
+                        else
+                          const Expanded(child: SizedBox.shrink()),
+                        const SizedBox(height: 12),
+                        // ── هوية التراك + حبة المدة ──
+                        if (item != null) ...[
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: NaghmText.headlineMd
+                                          .copyWith(color: scheme.onSurface),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      item.folder.isEmpty
+                                          ? s.t(
+                                              'الملفات الرئيسية',
+                                              'Main files')
+                                          : item.folder,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: NaghmText.monoMd.copyWith(
+                                        color: scheme.onSurfaceVariant,
+                                        letterSpacing:
+                                            s.ar ? 0 : null,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: scheme.surfaceContainer,
+                                  borderRadius: BorderRadius.circular(
+                                      NaghmRadii.pill),
+                                  border: Border.all(
+                                    color: scheme.outlineVariant
+                                        .withValues(alpha: 0.7),
+                                  ),
+                                ),
+                                child: Text(
+                                  formatDuration(dur),
+                                  style: NaghmText.monoMd
+                                      .copyWith(color: scheme.secondary),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        // ── السكروبر والنقل (Always LTR) ──
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Column(
+                            children: [
+                              // كارت السكروبر
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: scheme.surfaceContainer,
+                                  borderRadius: BorderRadius.circular(
+                                      NaghmRadii.xl),
+                                  border: Border.all(
+                                    color: scheme.outlineVariant
+                                        .withValues(alpha: 0.6),
+                                  ),
+                                ),
+                                child: const _SeekBody(),
+                              ),
+                              const SizedBox(height: 12),
+                              // الشبكة الخماسية
+                              Row(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.center,
+                                children: [
+                                  Expanded(
+                                    child: _DeckBtn(
+                                      icon: Icons.skip_previous_rounded,
+                                      iconSize: 22,
+                                      color: scheme.onSurface,
+                                      onTap: ctrl.player.previous,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _DeckBtn(
+                                      icon: Icons.replay_10_rounded,
+                                      iconSize: 20,
+                                      color: scheme.onSurfaceVariant,
+                                      onTap: () => ctrl.player.seek(
+                                        ctrl.player.state.position -
+                                            const Duration(seconds: 10),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _PlayBtn(
+                                      playing: playing,
+                                      onTap: ctrl.player.playOrPause,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _DeckBtn(
+                                      icon: Icons.forward_10_rounded,
+                                      iconSize: 20,
+                                      color: scheme.onSurfaceVariant,
+                                      onTap: () => ctrl.player.seek(
+                                        ctrl.player.state.position +
+                                            const Duration(seconds: 10),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _DeckBtn(
+                                      icon: Icons.skip_next_rounded,
+                                      iconSize: 22,
+                                      color: scheme.onSurface,
+                                      onTap: ctrl.player.next,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              // حبّات SHUFFLE / RATE
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Material(
+                                      color: Colors.transparent,
+                                      child: InkWell(
+                                        borderRadius:
+                                            BorderRadius.circular(
+                                                NaghmRadii.pill),
+                                        hoverColor:
+                                            scheme.surfaceContainerHigh,
+                                        onTap: () => ctrl.player
+                                            .setShuffle(!shuffle),
+                                        child: Container(
+                                          height: 40,
+                                          padding:
+                                              const EdgeInsets.symmetric(
+                                                  horizontal: 14),
+                                          decoration: BoxDecoration(
+                                            color: scheme.surfaceContainer,
+                                            borderRadius:
+                                                BorderRadius.circular(
+                                                    NaghmRadii.pill),
+                                            border: Border.all(
+                                              color: scheme.outlineVariant
+                                                  .withValues(alpha: 0.6),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Text(
+                                                s.t('عشوائي', 'SHUFFLE'),
+                                                style:
+                                                    NaghmText.monoMd
+                                                        .copyWith(
+                                                  color: shuffle
+                                                      ? scheme.onSurface
+                                                      : scheme
+                                                          .onSurfaceVariant,
+                                                  letterSpacing:
+                                                      s.ar ? 0 : null,
+                                                ),
+                                              ),
+                                              const Spacer(),
+                                              Container(
+                                                width: 8,
+                                                height: 8,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: shuffle
+                                                      ? NaghmColors.violet
+                                                      : scheme
+                                                          .outlineVariant,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Material(
+                                      color: Colors.transparent,
+                                      child: InkWell(
+                                        borderRadius:
+                                            BorderRadius.circular(
+                                                NaghmRadii.pill),
+                                        hoverColor:
+                                            scheme.surfaceContainerHigh,
+                                        onTap: () => setState(() {
+                                          _rateIndex =
+                                              (_rateIndex + 1) %
+                                                  _rates.length;
+                                          ctrl.player
+                                              .setRate(_rates[_rateIndex]);
+                                        }),
+                                        child: Container(
+                                          height: 40,
+                                          padding:
+                                              const EdgeInsets.symmetric(
+                                                  horizontal: 14),
+                                          decoration: BoxDecoration(
+                                            color: scheme.surfaceContainer,
+                                            borderRadius:
+                                                BorderRadius.circular(
+                                                    NaghmRadii.pill),
+                                            border: Border.all(
+                                              color: scheme.outlineVariant
+                                                  .withValues(alpha: 0.6),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Text(
+                                                s.t('السرعة', 'RATE'),
+                                                style:
+                                                    NaghmText.monoMd
+                                                        .copyWith(
+                                                  color: scheme
+                                                      .onSurfaceVariant,
+                                                  letterSpacing:
+                                                      s.ar ? 0 : null,
+                                                ),
+                                              ),
+                                              const Spacer(),
+                                              Text(
+                                                '${_rates[_rateIndex]}x',
+                                                style:
+                                                    NaghmText.monoMd
+                                                        .copyWith(
+                                                  color: scheme.secondary,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        // ── Up Next ──
+                        if (nextItem != null) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainer,
+                              borderRadius:
+                                  BorderRadius.circular(NaghmRadii.xl),
+                              border: Border.all(
+                                color: scheme.outlineVariant
+                                    .withValues(alpha: 0.6),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${s.t('التالي', 'NEXT')} · ${nextItem.ext.toUpperCase()}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: NaghmText.monoMd.copyWith(
+                                          color: scheme.secondary,
+                                          letterSpacing: s.ar ? 0 : null,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        nextItem.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: NaghmText.bodyMd.copyWith(
+                                          fontFamily:
+                                              NaghmFonts.display,
+                                          fontWeight: FontWeight.w600,
+                                          color: scheme.onSurface,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Icon(
+                                  Icons.queue_music_rounded,
+                                  size: 20,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ],
+                            ),
                           ),
                         ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
-    ));
+    );
+  }
+
+  /// إطار الأ artwork المضيء من التصميم: تدرّج خماسي + حد بنفسجي +
+  /// شريط مواصفات mono تحت الصورة (الصيغة · الحجم … محلي).
+  Widget _artworkFrame(
+    MediaItem item,
+    S s,
+    NaghmPalette palette,
+    ColorScheme scheme,
+  ) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: palette.artworkFrame,
+        borderRadius: BorderRadius.circular(NaghmRadii.xl),
+        border: Border.all(
+          color: NaghmColors.violet.withValues(alpha: 0.45),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: NaghmColors.violet.withValues(alpha: 0.18),
+            blurRadius: 36,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(NaghmRadii.md),
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: LayoutBuilder(
+                  builder: (context, bc) => Artwork(
+                    path: item.path,
+                    size: bc.maxWidth,
+                    radius: NaghmRadii.md,
+                    iconSize: bc.maxWidth * 0.32,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            // شريط المواصفات التقنية
+            Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [NaghmColors.violet, NaghmColors.cyan],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '${item.ext.toUpperCase()} · ${formatSize(item.size)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: NaghmText.monoMd
+                        .copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  s.t('محلي', 'LOCAL'),
+                  style:
+                      NaghmText.monoMd.copyWith(color: scheme.secondary),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
-
-/// الشريط والأوقات لوحدهم عشان تحديث الموضع (كل أجزاء من الثانية) ما يعيدش بناء
-/// باقي الصفحة والزجاج النيتيف، وده كان من أسباب الرعشة.
+/// الشريط والأوقات لوحدهم عشان تحديث الموضع (كل أجزاء من الثانية) ما
+/// يعيدش بناء باقي الصفحة — وكمان السكروبر دايماً LTR بتصميمه
+/// (مسار بالتدرّج الثلاثي + مقبض أبيض بإطار سماوي).
 class _SeekBody extends ConsumerStatefulWidget {
   const _SeekBody();
 
@@ -485,47 +999,135 @@ class _SeekBodyState extends ConsumerState<_SeekBody> {
   @override
   Widget build(BuildContext context) {
     final ctrl = ref.watch(playerProvider);
+    final s = ref.watch(stringsProvider);
     final pos = ref.watch(positionProvider).value ?? Duration.zero;
     final dur = ref.watch(durationProvider).value ?? Duration.zero;
+    final scheme = Theme.of(context).colorScheme;
+    final palette = Theme.of(context).extension<NaghmPalette>()!;
 
     final max = dur.inMilliseconds > 0 ? dur.inMilliseconds.toDouble() : 1.0;
     final value =
         (_drag ?? pos.inMilliseconds.toDouble()).clamp(0.0, max).toDouble();
     final shown = Duration(milliseconds: value.round());
+    final double frac = max > 0 ? (value / max).clamp(0.0, 1.0).toDouble() : 0.0;
 
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            trackHeight: 4,
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-            overlayShape: SliderComponentShape.noOverlay,
-            activeTrackColor: context.fg,
-            inactiveTrackColor: context.fg24,
-            thumbColor: context.fg,
-          ),
-          child: Slider(
-            value: value,
-            min: 0,
-            max: max,
-            onChanged: (v) => setState(() => _drag = v),
-            onChangeEnd: (v) {
-              ctrl.player.seek(Duration(milliseconds: v.round()));
-              setState(() => _drag = null);
-            },
-          ),
+        // صف الأوقات: الحالي — TIME — الإجمالي
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              formatDuration(shown),
+              style: NaghmText.monoMd.copyWith(
+                color: scheme.secondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              s.t('الوقت', 'TIME'),
+              style: NaghmText.monoMd.copyWith(
+                color: scheme.onSurfaceVariant,
+                letterSpacing: s.ar ? 0 : 1.2,
+              ),
+            ),
+            Text(
+              formatDuration(dur),
+              style:
+                  NaghmText.monoMd.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(formatDuration(shown),
-                  style: TextStyle(fontSize: 12, color: context.fg70)),
-              Text(formatDuration(dur),
-                  style: TextStyle(fontSize: 12, color: context.fg70)),
-            ],
-          ),
+        const SizedBox(height: 8),
+        LayoutBuilder(
+          builder: (context, c) {
+            final w = c.maxWidth;
+            void seekAt(double dx) {
+              final double f = (dx / w).clamp(0.0, 1.0).toDouble();
+              setState(() => _drag = f * max);
+            }
+
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (d) {
+                final double f =
+                    (d.localPosition.dx / w).clamp(0.0, 1.0).toDouble();
+                ctrl.player
+                    .seek(Duration(milliseconds: (f * max).round()));
+              },
+              onHorizontalDragStart: (d) => seekAt(d.localPosition.dx),
+              onHorizontalDragUpdate: (d) => seekAt(d.localPosition.dx),
+              onHorizontalDragEnd: (_) {
+                final ms = (_drag ?? 0).round();
+                setState(() => _drag = null);
+                ctrl.player.seek(Duration(milliseconds: ms));
+              },
+              onHorizontalDragCancel: () => setState(() => _drag = null),
+              child: SizedBox(
+                height: 20,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // المسار السفلي
+                    Positioned.fill(
+                      child: Center(
+                        child: Container(
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: palette.progressTrack,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // التقدّم بتدرّج الهوية الثلاثي (من الشمال)
+                    Positioned.fill(
+                      child: Center(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: FractionallySizedBox(
+                            widthFactor: frac,
+                            child: Container(
+                              height: 6,
+                              decoration: BoxDecoration(
+                                gradient: palette.accent,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // المقبض الأبيض بإطار سماوي
+                    Positioned(
+                      left: (w - 16) * frac,
+                      top: 2,
+                      child: Container(
+                        width: 16,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                          border: Border.all(
+                            color: NaghmColors.cyan,
+                            width: 2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: NaghmColors.cyan
+                                  .withValues(alpha: 0.35),
+                              blurRadius: 8,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ],
     );
