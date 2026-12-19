@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:ui' show ImageFilter;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +13,8 @@ import 'artwork.dart';
 import 'glass.dart';
 import 'legal_page.dart';
 import 'now_playing.dart';
+import 'shell.dart';
+import 'theme/naghm_theme.dart';
 
 sealed class _Row {}
 
@@ -83,15 +84,19 @@ class LibraryPage extends ConsumerWidget {
                 const _BottomFade(height: 230),
                 if (hasCurrent)
                   Positioned(
-                    left: 12,
-                    right: 12,
-                    bottom: MediaQuery.paddingOf(context).bottom + 88,
+                    left: kDockSideMargin,
+                    right: kDockSideMargin,
+                    bottom: MediaQuery.paddingOf(context).bottom +
+                        kDockBottomMargin +
+                        kDockHeight +
+                        kMiniGap,
                     child: const MiniPlayer(),
                   ),
                 Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: MediaQuery.paddingOf(context).bottom + 10,
+                  left: kDockSideMargin,
+                  right: kDockSideMargin,
+                  bottom:
+                      MediaQuery.paddingOf(context).bottom + kDockBottomMargin,
                   child: const _NavBar(),
                 ),
               ],
@@ -182,8 +187,9 @@ class _BottomFade extends StatelessWidget {
   }
 }
 
-/// شريط التابات الزجاجي: التابات الأساسية (المفضلة · الفيديو · المزيكا)
-/// + زرار دائري منسدل لفوق للتحميل والتحويل والإعدادات.
+/// دوك التنقل السفلي من التصميم (Primary navigation): أربع وجهات
+/// مباشرة — المكتبة · الفيديو · المفضلة · الإعدادات — والعنصر النشط
+/// بيأخذ تدرّج بنفسجي→سماوي + أيقونة وليبل زي ما التصميم عايز.
 class _NavBar extends ConsumerStatefulWidget {
   const _NavBar();
 
@@ -194,7 +200,6 @@ class _NavBar extends ConsumerStatefulWidget {
 class _NavBarState extends ConsumerState<_NavBar> {
   KindFilter? _pending;
   int _token = 0;
-  int _lastMainIdx = 2;
 
   void _select(KindFilter target) {
     HapticFeedback.selectionClick();
@@ -207,189 +212,103 @@ class _NavBarState extends ConsumerState<_NavBar> {
     });
   }
 
-  Future<void> _openExtraMenu(
-    BuildContext context,
-    S s,
-    KindFilter active,
-    List<(IconData, String, KindFilter)> items,
-  ) {
-    final bottomPad = MediaQuery.paddingOf(context).bottom + 84;
-    return showGeneralDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'extra_tabs',
-      barrierColor: Colors.black38,
-      transitionDuration: const Duration(milliseconds: 340),
-      transitionBuilder: (ctx, anim, _, child) => child,
-      pageBuilder: (ctx, animation, _) {
-        final t = CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutBack,
-          reverseCurve: Curves.easeInCubic,
-        );
-        final fade = CurvedAnimation(
-          parent: animation,
-          curve: const Interval(0.25, 1.0, curve: Curves.easeOut),
-          reverseCurve: const Interval(0.0, 0.6),
-        );
-        final sheetBg = ctx.isDark
-            ? const Color(0xEB16161C)
-            : const Color(0xF2F7F7FA);
-
-        return Rtl(
-          child: Align(
-            alignment: Alignment.bottomLeft,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(12, 0, 12, bottomPad),
-              child: AnimatedBuilder(
-                animation: animation,
-                builder: (context, child) {
-                  final k = (0.18 + 0.82 * t.value).clamp(0.0, 1.06);
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(28),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: sheetBg,
-                          borderRadius: BorderRadius.circular(28),
-                          border: Border.all(
-                            color: context.fgA(0.16),
-                            width: 0.6,
-                          ),
-                        ),
-                        child: Align(
-                          alignment: Alignment.bottomLeft,
-                          widthFactor: k,
-                          heightFactor: k,
-                          child: Opacity(
-                            opacity: fade.value,
-                            child: SizedBox(width: 224, child: child),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final item in items)
-                          _MenuItem(
-                            item.$2,
-                            icon: item.$1,
-                            checked: active == item.$3,
-                            onTap: () {
-                              Navigator.of(ctx).pop();
-                              _select(item.$3);
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final KindFilter current = ref.watch(kindFilterProvider);
     final KindFilter kind = _pending ?? current;
     final s = ref.watch(stringsProvider);
+    final scheme = Theme.of(context).colorScheme;
+    final palette = Theme.of(context).extension<NaghmPalette>()!;
 
-    final extraTabs = <(IconData, String, KindFilter)>[
-      (Icons.settings_rounded, s.t('الإعدادات', 'Settings'), KindFilter.settings),
-    ];
-    final mainTabs = <(IconData, String, KindFilter)>[
-      (Icons.favorite_rounded, s.t('المفضلة', 'Favs'), KindFilter.favorites),
+    final tabs = <(IconData, String, KindFilter)>[
+      (Icons.music_note_rounded, s.t('المكتبة', 'Library'), KindFilter.audio),
       (Icons.videocam_rounded, s.t('الفيديو', 'Videos'), KindFilter.video),
-      (Icons.music_note_rounded, s.t('المزيكا', 'Music'), KindFilter.audio),
+      (Icons.favorite_rounded, s.t('المفضلة', 'Favs'), KindFilter.favorites),
+      (
+        Icons.settings_rounded,
+        s.t('الإعدادات', 'Settings'),
+        KindFilter.settings,
+      ),
     ];
-
+    // "الكل" و"صوت" بيوضّعوا نفس الوجهة: المكتبة.
     final effective = kind == KindFilter.all ? KindFilter.audio : kind;
-    final mainIdx = mainTabs.indexWhere((t) => t.$3 == effective);
-    if (mainIdx >= 0) _lastMainIdx = mainIdx;
-    final activeIdx = mainIdx >= 0 ? mainIdx : _lastMainIdx;
-    final extraIdx = extraTabs.indexWhere((t) => t.$3 == effective);
-    final extraActive = extraIdx >= 0;
+    final activeIdx = tabs.indexWhere((t) => t.$3 == effective);
 
-    // الاتجاه دايماً LTR: زرار القائمة المنسدلة على الشمال، والتابات الأساسية على اليمين.
+    // ترتيب الوجهات دايماً LTR زي التصميم.
     return Directionality(
       textDirection: TextDirection.ltr,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Container(
+        height: kDockHeight,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainer.withValues(alpha: 0.95),
+          borderRadius: BorderRadius.circular(NaghmRadii.xl),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.6),
+          ),
+        ),
         child: Row(
           children: [
-            GlassIconButton(
-              icon: extraActive
-                  ? extraTabs[extraIdx].$1
-                  : Icons.apps_rounded,
-              size: 66,
-              iconSize: 26,
-              tint: extraActive ? const Color(0xFF0A84FF) : null,
-              onPressed: () => _openExtraMenu(context, s, effective, extraTabs),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Container(
-                height: 66,
-                decoration: BoxDecoration(
-                  color: context.isDark
-                      ? const Color(0xFF17171A)
-                      : const Color(0xFFFFFFFF),
-                  borderRadius: BorderRadius.circular(33),
-                  border: Border.all(
-                    color: context.isDark ? Colors.white12 : Colors.black12,
-                    width: 0.7,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    for (var i = 0; i < mainTabs.length; i++)
-                      Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => _select(mainTabs[i].$3),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                mainTabs[i].$1,
-                                size: 22,
-                                color: i == activeIdx
-                                    ? context.fg
-                                    : context.fg54,
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                mainTabs[i].$2,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: i == activeIdx
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: i == activeIdx
-                                      ? context.fg
-                                      : context.fg54,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
+            for (var i = 0; i < tabs.length; i++)
+              Expanded(
+                child: _DockItem(
+                  icon: tabs[i].$1,
+                  label: tabs[i].$2,
+                  active: i == activeIdx,
+                  palette: palette,
+                  onTap: () => _select(tabs[i].$3),
                 ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// عنصر واحد في الدوك: أيقونة + ليبل، والنشط بيأخذ خلفية التدرّج.
+class _DockItem extends StatelessWidget {
+  const _DockItem({
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final NaghmPalette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final fg = active ? Colors.white : scheme.onSurfaceVariant;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: NaghmMotion.stateChange,
+        curve: NaghmMotion.stateChangeCurve,
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(NaghmRadii.lg),
+          gradient: active ? palette.action : null,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 20, color: fg),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: NaghmText.labelSm.copyWith(color: fg),
             ),
           ],
         ),
@@ -419,6 +338,10 @@ TextStyle _sectionLabel(BuildContext c) => TextStyle(
   color: c.fg54,
 );
 
+/// هيدر الوجهة المشترك (Shared Destination Header من التصميم):
+/// العنوان بخط العرض + سطر الإحصائيات mono الملوّن + زر اللغة
+/// + زر الإجراءات بالتدرّج البنفسجي→السماوي (يفتح نفس منيو الأدوات:
+/// الفرز · فولدر جديد · استيراد · نقل · تحديث).
 class _Header extends ConsumerWidget {
   const _Header();
 
@@ -427,51 +350,41 @@ class _Header extends ConsumerWidget {
     final sort = ref.watch(sortModeProvider);
     final kind = ref.watch(kindFilterProvider);
     final s = ref.watch(stringsProvider);
-    if (kind == KindFilter.settings) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 10, 16, 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    s.t('الإعدادات', 'Settings'),
-                    style: const TextStyle(
-                      fontSize: 34,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                      height: 1.15,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    final isFav = kind == KindFilter.favorites;
-    final count = isFav
-        ? (ref.watch(favoriteItemsProvider).value?.length ?? 0)
-        : (ref
-                .watch(sectionsProvider)
-                .value
-                ?.fold<int>(0, (n, s) => n + s.items.length) ??
-            0);
+    final scheme = Theme.of(context).colorScheme;
 
-    final sortLabel = switch (sort) {
-      SortMode.folder => s.t('فولدرات', 'Folders'),
-      SortMode.date => s.t('التاريخ', 'Date'),
-      SortMode.name => s.t('الاسم', 'Name'),
-    };
-    final kindLabel = switch (kind) {
-      KindFilter.all => s.t('الكل', 'All'),
-      KindFilter.audio => s.t('صوت', 'Audio'),
-      KindFilter.video => s.t('فيديو', 'Video'),
-      KindFilter.favorites => s.t('المفضلة', 'Favorites'),
-      KindFilter.settings => s.t('الإعدادات', 'Settings'),
+    final sections = ref.watch(sectionsProvider).value;
+    final favs = ref.watch(favoriteItemsProvider).value;
+    final allItems = sections?.expand((sec) => sec.items).toList() ?? const [];
+    final folders = allItems.map((i) => i.folder).toSet().length;
+    final clips = allItems.where((i) => i.isVideo).length;
+    final total = allItems.length;
+    final favCount = favs?.length ?? 0;
+    String pad2(int n) => n.toString().padLeft(2, '0');
+
+    final (title, stats, accent) = switch (kind) {
+      KindFilter.settings => (
+          s.t('الإعدادات', 'Settings'),
+          s.t('نغم · مشغّل محلي', 'NAGHM · OFFLINE DECK'),
+          scheme.secondary,
+        ),
+      KindFilter.favorites => (
+          s.t('المفضلة', 'Favorites'),
+          s.t('${pad2(favCount)} محفوظ', '${pad2(favCount)} SAVED'),
+          scheme.tertiary,
+        ),
+      KindFilter.video => (
+          s.t('الفيديو', 'Videos'),
+          s.t('${pad2(clips)} مقطع', '${pad2(clips)} CLIPS'),
+          scheme.secondary,
+        ),
+      _ => (
+          s.t('المكتبة', 'Library'),
+          s.t(
+            '$folders فولدرات · $total ملف',
+            '$folders FOLDERS · $total LOCAL',
+          ),
+          scheme.secondary,
+        ),
     };
 
     void onSelected(_Act a) {
@@ -504,50 +417,11 @@ class _Header extends ConsumerWidget {
       }
     }
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 16, 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isFav ? s.t('المفضلة', 'Favorites') : s.t('المكتبة', 'Library'),
-                  style: TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                    height: 1.15,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  isFav
-                      ? '${s.t('المفضلة', 'Favorites')} · ${s.t('$count ملف', '$count files')}'
-                      : '$sortLabel · $kindLabel · ${s.t('$count ملف', '$count files')}',
-                  style: TextStyle(fontSize: 13, color: context.fg54),
-                ),
-              ],
-            ),
-          ),
-          if (!isFav) ...[
-            GlassIconButton(
-              icon: Icons.create_new_folder_rounded,
-              size: 46,
-              iconSize: 22,
-              onPressed: () => _createNewFolderDialog(context, ref, s),
-            ),
-            const SizedBox(width: 8),
-          ],
-          GlassIconButton(
-            icon: Icons.more_horiz_rounded,
-            size: 46,
-            onPressed: () => _showMenu(context, s, sort, kind, onSelected),
-          ),
-        ],
-      ),
+    return ShellHeader(
+      title: title,
+      stats: stats,
+      statsColor: accent,
+      onAction: () => _showMenu(context, s, sort, kind, onSelected),
     );
   }
 }
@@ -1284,8 +1158,8 @@ class FolderPage extends ConsumerWidget {
               const _BottomFade(height: 150),
               if (hasCurrent)
                 Positioned(
-                  left: 12,
-                  right: 12,
+                  left: kDockSideMargin,
+                  right: kDockSideMargin,
                   bottom: MediaQuery.paddingOf(context).bottom + 8,
                   child: const MiniPlayer(),
                 ),
@@ -2386,7 +2260,7 @@ class _MoveFolderSheetState extends ConsumerState<_MoveFolderSheet> {
                       return ListTile(
                         leading: Icon(
                           opt.$3,
-                          color: isCurrent ? context.fg38 : const Color(0xFF0A84FF),
+                          color: isCurrent ? context.fg38 : NaghmColors.violet,
                         ),
                         title: Text(
                           opt.$2,
@@ -2562,7 +2436,7 @@ class _MultiSelectMoveSheetState extends ConsumerState<_MultiSelectMoveSheet> {
                               Navigator.of(context).pop(selected);
                             },
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF0A84FF),
+                        backgroundColor: NaghmColors.violetDeep,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
@@ -2928,7 +2802,7 @@ class _ChoiceRow extends StatelessWidget {
                 ),
                 if (selected)
                   const Icon(Icons.check_rounded,
-                      size: 22, color: Color(0xFF0A84FF)),
+                      size: 22, color: NaghmColors.violet),
               ],
             ),
           ),

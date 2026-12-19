@@ -33,3 +33,46 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Naghm "Electric Aura" type system — bundled for offline use
+  # (Wix Madefor Display = headlines, Instrument Sans = UI text,
+  #  Red Hat Mono = technical/mono labels, Cairo = Arabic + fallback).
+  fonts:
+    - family: Wix Madefor Display
+      fonts:
+        - asset: assets/fonts/WixMadeforDisplay-600.ttf
+          weight: 600
+        - asset: assets/fonts/WixMadeforDisplay-700.ttf
+          weight: 700
+    - family: Instrument Sans
+      fonts:
+        - asset: assets/fonts/InstrumentSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/InstrumentSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/InstrumentSans-600.ttf
+          weight: 600
+        - asset: assets/fonts/InstrumentSans-700.ttf
+          weight: 700
+    - family: Red Hat Mono
+      fonts:
+        - asset: assets/fonts/RedHatMono-500.ttf
+          weight: 500
+        - asset: assets/fonts/RedHatMono-600.ttf
+          weight: 600
+        - asset: assets/fonts/RedHatMono-700.ttf
+          weight: 700
+    - family: Cairo
+      fonts:
+        # Arabic subset first (the app is Arabic-first), latin second.
+        - asset: assets/fonts/CairoArabic-500.ttf
+          weight: 500
+        - asset: assets/fonts/CairoLatin-500.ttf
+          weight: 500
+        - asset: assets/fonts/CairoArabic-600.ttf
+          weight: 600
+        - asset: assets/fonts/CairoLatin-600.ttf
+          weight: 600
+        - asset: assets/fonts/CairoArabic-700.ttf
+          weight: 700
+        - asset: assets/fonts/CairoLatin-700.ttf
+          weight: 700
