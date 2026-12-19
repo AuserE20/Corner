@@ -44,5 +44,13 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Signing material — never commit keystores or passwords.
+# (android/key.properties and *.jks are also ignored under android/;
+# this block covers signing material dropped anywhere else in the repo.)
+/android/key.properties
+key.properties
+*.jks
+*.keystore
+
 # Widget Preview related
 .widget_preview/
