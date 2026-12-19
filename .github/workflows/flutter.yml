@@ -20,5 +20,24 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter analyze
+      # TEMP: wrap analyze so failures surface as check-run annotations
+      # (the actions log host is unreachable from this environment).
+      # Remove after green — same recipe as runs 50481360571 / 50483566452.
+      - name: Analyze (annotated)
+        run: |
+          out=$(flutter analyze 2>&1); ec=$?
+          out=$(printf '%s\n' "$out" | sed -n '/^Analyzing/,$p')
+          if [[ -z "$out" ]]; then
+            echo "::error title=flutter analyze exit $ec (unparsed)::process completed with exit code $ec"
+          else
+            len=${#out}; chunk=3000; i=0; pos=0
+            while [[ $pos -lt $len ]]; do
+              part=${out:$pos:$chunk}
+              esc=${part//'%'/'%25'}; esc=${esc//$'\r'/'%0D'}; esc=${esc//$'\n'/'%0A'}
+              i=$((i+1)); n=$(( (len + chunk - 1) / chunk ))
+              echo "::error title=flutter analyze exit $ec (part $i/$n)::$esc"
+              pos=$((pos + chunk))
+            done
+          fi
+          exit $ec
       - run: flutter test
