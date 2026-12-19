@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../state/providers.dart';
+import 'theme/naghm_theme.dart';
 
 /// ألوان بتتبدّل تلقائياً بين الداكن والفاتح.
 extension AppInk on BuildContext {
@@ -71,9 +72,9 @@ class GlassBackground extends ConsumerWidget {
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     ),
                   ),
-                _glow(const Alignment(-0.9, -0.85), const Color(0xFF6A4DFF), 0.42 * k, 520),
-                _glow(const Alignment(1.0, -0.1), const Color(0xFF0A84FF), 0.32 * k, 480),
-                _glow(const Alignment(-0.6, 0.95), const Color(0xFFFF3B8E), 0.26 * k, 460),
+                _glow(const Alignment(-0.9, -0.85), NaghmColors.violet, 0.42 * k, 520),
+                _glow(const Alignment(1.0, -0.1), NaghmColors.cyan, 0.32 * k, 480),
+                _glow(const Alignment(-0.6, 0.95), NaghmColors.pink, 0.26 * k, 460),
               ],
             ),
           ),

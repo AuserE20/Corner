@@ -14,6 +14,7 @@ import 'artwork.dart';
 import 'glass.dart';
 import 'legal_page.dart';
 import 'now_playing.dart';
+import 'theme/naghm_theme.dart';
 
 sealed class _Row {}
 
@@ -336,7 +337,7 @@ class _NavBarState extends ConsumerState<_NavBar> {
                   : Icons.apps_rounded,
               size: 66,
               iconSize: 26,
-              tint: extraActive ? const Color(0xFF0A84FF) : null,
+              tint: extraActive ? NaghmColors.violet : null,
               onPressed: () => _openExtraMenu(context, s, effective, extraTabs),
             ),
             const SizedBox(width: 10),
@@ -2386,7 +2387,7 @@ class _MoveFolderSheetState extends ConsumerState<_MoveFolderSheet> {
                       return ListTile(
                         leading: Icon(
                           opt.$3,
-                          color: isCurrent ? context.fg38 : const Color(0xFF0A84FF),
+                          color: isCurrent ? context.fg38 : NaghmColors.violet,
                         ),
                         title: Text(
                           opt.$2,
@@ -2562,7 +2563,7 @@ class _MultiSelectMoveSheetState extends ConsumerState<_MultiSelectMoveSheet> {
                               Navigator.of(context).pop(selected);
                             },
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF0A84FF),
+                        backgroundColor: NaghmColors.violetDeep,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
@@ -2928,7 +2929,7 @@ class _ChoiceRow extends StatelessWidget {
                 ),
                 if (selected)
                   const Icon(Icons.check_rounded,
-                      size: 22, color: Color(0xFF0A84FF)),
+                      size: 22, color: NaghmColors.violet),
               ],
             ),
           ),

@@ -12,6 +12,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'services/audio_handler.dart';
 import 'state/providers.dart';
 import 'ui/library_page.dart';
+import 'ui/theme/naghm_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,30 +53,14 @@ Future<void> main() async {
   );
 }
 
-ThemeData _theme(Brightness b) {
-  final dark = b == Brightness.dark;
-  final bg = dark ? Colors.black : const Color(0xFFF2F2F7);
-  return ThemeData(
-    brightness: b,
-    useMaterial3: true,
-    colorScheme: dark
-        ? const ColorScheme.dark(
-            primary: Color(0xFF0A84FF),
-            surface: Colors.black,
-          )
-        : const ColorScheme.light(
-            primary: Color(0xFF0A84FF),
-            surface: Color(0xFFF2F2F7),
-          ),
-    scaffoldBackgroundColor: bg,
-    splashFactory: NoSplash.splashFactory,
-    highlightColor: dark ? Colors.white10 : Colors.black12,
-    pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.iOS: _NoParallaxTransitions(),
-      TargetPlatform.android: _NoParallaxTransitions(),
-    }),
-  );
-}
+/// ثيم التطبيق من نظام تصميم Naghm (Electric Aura) — الألوان والخطوط
+/// والمسافات كلها في ui/theme/naghm_theme.dart.
+ThemeData _theme(Brightness b) => naghmTheme(b).copyWith(
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.iOS: _NoParallaxTransitions(),
+        TargetPlatform.android: _NoParallaxTransitions(),
+      }),
+    );
 
 /// نفس انتقال iOS (انزلاق + سحب من الحافة للرجوع) لكن من غير ما الصفحة اللي تحت تتحرك.
 /// الصفحة اللي تحت فيها زجاج نيتيف (navbar والمشغّل)، وتحريكه مع كل frame هو سبب الرعشة.

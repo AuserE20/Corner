@@ -6,6 +6,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import '../state/providers.dart';
 import 'artwork.dart';
 import 'glass.dart';
+import 'theme/naghm_theme.dart';
 
 String formatSize(int bytes) {
   const units = ['B', 'KB', 'MB', 'GB'];
@@ -284,7 +285,7 @@ class _FullPlayerPageState extends ConsumerState<FullPlayerPage> {
                                 : Icons.play_arrow_rounded,
                             size: 76,
                             iconSize: 42,
-                            tint: const Color(0xFF0A84FF),
+                            tint: NaghmColors.violet,
                             onPressed: ctrl.player.playOrPause,
                           ),
                           GlassIconButton(
@@ -312,7 +313,7 @@ class _FullPlayerPageState extends ConsumerState<FullPlayerPage> {
                             icon: Icons.shuffle_rounded,
                             size: 46,
                             iconSize: 22,
-                            tint: shuffle ? const Color(0xFF0A84FF) : null,
+                            tint: shuffle ? NaghmColors.violet : null,
                             onPressed: () => ctrl.player.setShuffle(!shuffle),
                           ),
                           const SizedBox(width: 14),
