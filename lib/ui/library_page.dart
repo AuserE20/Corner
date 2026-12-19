@@ -60,22 +60,25 @@ class LibraryPage extends ConsumerWidget {
                         KindFilter.video => 2,
                         _ => 3,
                       },
-                      child: kindTab == KindFilter.settings
-                          ? const _SettingsBody()
-                          : kindTab == KindFilter.favorites
-                              ? const _FavoritesBody()
-                              : sort == SortMode.folder
-                                  ? const _FolderBody(path: '')
-                                  : sections.when(
-                                              loading: () => const Center(
-                                                  child:
-                                                      CircularProgressIndicator()),
-                                              error: (e, _) => Center(
-                                                  child: Text(
-                                                      '${s.t('حصل خطأ', 'Error')}: $e')),
-                                              data: (data) =>
-                                                  _SectionList(sections: data),
-                                            ),
+                      child: _withFilterBar(
+                        kindTab,
+                        kindTab == KindFilter.settings
+                            ? const _SettingsBody()
+                            : kindTab == KindFilter.favorites
+                                ? const _FavoritesBody()
+                                : sort == SortMode.folder
+                                    ? const _FolderBody(path: '')
+                                    : sections.when(
+                                                loading: () => const Center(
+                                                    child:
+                                                        CircularProgressIndicator()),
+                                                error: (e, _) => Center(
+                                                    child: Text(
+                                                        '${s.t('حصل خطأ', 'Error')}: $e')),
+                                                data: (data) =>
+                                                    _SectionList(sections: data),
+                                              ),
+                      ),
                     ),
                   ),
                 ],
@@ -424,6 +427,152 @@ class _Header extends ConsumerWidget {
       onAction: () => _showMenu(context, s, sort, kind, onSelected),
     );
   }
+}
+
+/// بار الفلاتر من التصميم (Filter & Sort Bar): شرائح مجزّئة
+/// (الكل · صوت · فيديو) النشطة بتاخذ تدرّج الإجراءات، + زرار
+/// «فولدر جديد» — يظهر فوق محتوى المكتبة بس.
+class _FilterBar extends ConsumerWidget {
+  const _FilterBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final kind = ref.watch(kindFilterProvider);
+    final s = ref.watch(stringsProvider);
+    final scheme = Theme.of(context).colorScheme;
+    final palette = Theme.of(context).extension<NaghmPalette>()!;
+
+    final chips = <(String, KindFilter)>[
+      (s.t('الكل', 'All'), KindFilter.all),
+      (s.t('صوت', 'Audio'), KindFilter.audio),
+      (s.t('فيديو', 'Video'), KindFilter.video),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        NaghmSpacing.pageMargin,
+        12,
+        NaghmSpacing.pageMargin,
+        4,
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(NaghmRadii.pill),
+              border: Border.all(
+                color: scheme.outlineVariant.withValues(alpha: 0.6),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (label, target) in chips)
+                  _FilterChip(
+                    label: label,
+                    active: kind == target,
+                    palette: palette,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      ref.read(kindFilterProvider.notifier).set(target);
+                    },
+                  ),
+              ],
+            ),
+          ),
+          const Spacer(),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(NaghmRadii.pill),
+              onTap: () => _createNewFolderDialog(context, ref, s),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainer,
+                  borderRadius: BorderRadius.circular(NaghmRadii.pill),
+                  border: Border.all(
+                    color: scheme.outlineVariant.withValues(alpha: 0.6),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.create_new_folder_rounded,
+                      size: 18,
+                      color: scheme.secondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      s.t('فولدر جديد', 'New folder'),
+                      style: NaghmText.monoMd.copyWith(
+                        color: scheme.onSurface,
+                        letterSpacing: s.ar ? 0 : null,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// شريحة واحدة في بار الفلاتر: النشطة بتاخذ تدرّج الإجراءات ونص أبيض.
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.active,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool active;
+  final NaghmPalette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final fg = active ? Colors.white : scheme.onSurfaceVariant;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: NaghmMotion.stateChange,
+        curve: NaghmMotion.stateChangeCurve,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(NaghmRadii.pill),
+          gradient: active ? palette.action : null,
+        ),
+        child: Text(
+          label.toUpperCase(),
+          style: NaghmText.monoMd.copyWith(color: fg),
+        ),
+      ),
+    );
+  }
+}
+
+/// محتوى المكتبة بيتوسّع ببار الفلاتر فوقه — باقي الوجهات من غيره.
+Widget _withFilterBar(KindFilter kind, Widget body) {
+  final isLibrary = kind == KindFilter.all ||
+      kind == KindFilter.audio ||
+      kind == KindFilter.video;
+  if (!isLibrary) return body;
+  return Column(
+    children: [const _FilterBar(), Expanded(child: body)],
+  );
 }
 
 class _MenuLabel extends StatelessWidget {
@@ -828,6 +977,7 @@ class _FolderBodyState extends ConsumerState<_FolderBody> {
       data: (all) {
         final target = path.isEmpty ? const <String>[] : p.split(path);
         final folders = <String, _FolderEntry>{};
+        final extsByPath = <String, Set<String>>{};
         final tracks = <MediaItem>[];
         final downloadTracks = <MediaItem>[];
         final allNonEmptyFolders = <String>{};
@@ -859,6 +1009,9 @@ class _FolderBodyState extends ConsumerState<_FolderBody> {
             final old = folders[fp];
             folders[fp] =
                 _FolderEntry(parts[target.length], fp, (old?.count ?? 0) + 1);
+            extsByPath
+                .putIfAbsent(fp, () => <String>{})
+                .add(i.ext.toUpperCase());
           }
         }
 
@@ -894,13 +1047,33 @@ class _FolderBodyState extends ConsumerState<_FolderBody> {
           return _emptyMessage(context, s, insideFolder: path.isNotEmpty);
         }
 
+        // الجذر: الفولدرات في جريد كروت زي التصميم (أول كارت hero) —
+        // جوّه فولدر: صفوف زي ما هي.
+        final useGrid = path.isEmpty && folderList.isNotEmpty;
+        final folderSlots = useGrid ? 1 : folderList.length;
+        final tracksHeader = path.isEmpty && tracks.isNotEmpty;
+
         final rows = <Object>[
-          ...folderList,
+          if (useGrid)
+            _FolderGrid(
+              entries: folderList,
+              exts: extsByPath,
+              onTap: (e) => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => FolderPage(path: e.path, title: e.name),
+                ),
+              ),
+              onLongPress: (e) => _showFolderActions(context, ref, s, e),
+            )
+          else
+            ...folderList,
           if (downloadTracks.isNotEmpty) ...[
             _HeaderRow(s.t('التحميلات', 'Downloads'), downloadTracks.length),
             for (var idx = 0; idx < downloadTracks.length; idx++)
               _TrackRow(downloadTracks[idx], idx),
           ],
+          if (tracksHeader)
+            _HeaderRow(s.t('الملفات', 'Tracks'), tracks.length),
           for (var idx = 0; idx < tracks.length; idx++) tracks[idx],
         ];
 
@@ -909,13 +1082,14 @@ class _FolderBodyState extends ConsumerState<_FolderBody> {
         if (cur != null) {
           if (path.isEmpty && isDownloadsFolder(cur.folder)) {
             final di = downloadTracks.indexWhere((t) => t.path == cur.path);
-            if (di >= 0) targetIndex = folderList.length + 1 + di;
+            if (di >= 0) targetIndex = folderSlots + 1 + di;
           } else {
             final ti = tracks.indexWhere((t) => t.path == cur.path);
             if (ti >= 0) {
               final dlOffset =
                   downloadTracks.isEmpty ? 0 : 1 + downloadTracks.length;
-              targetIndex = folderList.length + dlOffset + ti;
+              final thOffset = tracksHeader ? 1 : 0;
+              targetIndex = folderSlots + dlOffset + thOffset + ti;
             } else {
               final cp = cur.folder.isEmpty
                   ? const <String>[]
@@ -930,7 +1104,10 @@ class _FolderBodyState extends ConsumerState<_FolderBody> {
                 }
                 if (inside) {
                   final fp = p.joinAll(cp.sublist(0, target.length + 1));
-                  targetIndex = folderList.indexWhere((f) => f.path == fp);
+                  // في الجريد كارت الفولدرات الواحد: التقفّل للجريد نفسه.
+                  targetIndex = useGrid
+                      ? 0
+                      : folderList.indexWhere((f) => f.path == fp);
                 }
               }
             }
@@ -981,26 +1158,16 @@ class _FolderBodyState extends ConsumerState<_FolderBody> {
                 ),
               );
             }
+            if (row is _FolderGrid) {
+              return keyed(index, row);
+            }
             if (row is _HeaderRow) {
               return keyed(
                 index,
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.download_rounded,
-                          size: 18, color: Color(0xFF64B5FF)),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${row.title}  ·  ${row.count}',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: context.fg70,
-                        ),
-                      ),
-                    ],
-                  ),
+                _SectionHeader(
+                  title: row.title,
+                  count: row.count,
+                  icon: Icons.download_rounded,
                 ),
               );
             }
@@ -1186,32 +1353,40 @@ class _FlatRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Material(
-            color: active
-                ? context.fgA(0.10)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              onLongPress: onLongPress,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                child: child,
-              ),
+    final scheme = Theme.of(context).colorScheme;
+    final palette = Theme.of(context).extension<NaghmPalette>()!;
+
+    // صف كارت من التصميم: rounded-xl + حدود خفيفة، والصف الشغّال
+    // بيأخذ تدرّج بنفسجي بدل التظليل القديم — من غير فواصل.
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+      child: Material(
+        color: Colors.transparent,
+        clipBehavior: Clip.antiAlias,
+        borderRadius: BorderRadius.circular(NaghmRadii.xl),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: active ? null : scheme.surfaceContainer,
+            gradient: active ? palette.trackRowActive : null,
+            borderRadius: BorderRadius.circular(NaghmRadii.xl),
+            border: Border.all(
+              color: active
+                  ? NaghmColors.violet.withValues(alpha: 0.4)
+                  : scheme.outlineVariant.withValues(alpha: 0.6),
+            ),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            onLongPress: onLongPress,
+            borderRadius: BorderRadius.circular(NaghmRadii.xl),
+            child: Padding(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: child,
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsetsDirectional.only(start: 88, end: 20),
-          child: Container(height: 0.5, color: context.fgA(0.08)),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -1861,6 +2036,233 @@ class _FolderTile extends StatelessWidget {
   }
 }
 
+/// عنوان قسم من التصميم: الاسم بخط العرض + عدّاد mono على الطرف،
+/// وأيقونة اختيارية على الشمال (مثلاً أيقونة التحميلات).
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.title,
+    required this.count,
+    this.icon,
+  });
+
+  final String title;
+  final int count;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        NaghmSpacing.pageMargin,
+        20,
+        NaghmSpacing.pageMargin,
+        8,
+      ),
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 18, color: scheme.secondary),
+            const SizedBox(width: 8),
+          ],
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: NaghmText.cardTitle.copyWith(color: scheme.onSurface),
+            ),
+          ),
+          Text(
+            '$count',
+            style: NaghmText.monoMd.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// جريد فولدرات الجذر من التصميم (Curated Folders Grid): كروت عمودين —
+/// أول كارت hero بتدرّج بنفسجي، والباقي كروت surface — كل كارت فيه
+/// الأيقونة + شارة العدد + الاسم بخط العرض + سطر mono.
+class _FolderGrid extends ConsumerWidget {
+  const _FolderGrid({
+    required this.entries,
+    required this.exts,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  final List<_FolderEntry> entries;
+  final Map<String, Set<String>> exts;
+  final void Function(_FolderEntry) onTap;
+  final void Function(_FolderEntry) onLongPress;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
+    final icons = ref.watch(folderIconsProvider);
+    final scheme = Theme.of(context).colorScheme;
+    final palette = Theme.of(context).extension<NaghmPalette>()!;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        NaghmSpacing.pageMargin,
+        16,
+        NaghmSpacing.pageMargin,
+        4,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  s.t('الفولدرات', 'Folders'),
+                  style:
+                      NaghmText.cardTitle.copyWith(color: scheme.onSurface),
+                ),
+              ),
+              Text(
+                s.t('بالفولدرات', 'By folder').toUpperCase(),
+                style: NaghmText.monoMd
+                    .copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              childAspectRatio: 1.4,
+            ),
+            itemCount: entries.length,
+            itemBuilder: (context, index) {
+              final e = entries[index];
+              final isHero = index == 0;
+              final count = e.count.toString().padLeft(2, '0');
+              final extList = exts[e.path] ?? const <String>{};
+              final sub = extList.isEmpty
+                  ? (e.count == 0
+                      ? s.t('فولدر فارغ', 'Empty folder')
+                      : s.t('${e.count} ملف', '${e.count} files'))
+                  : extList.take(2).join(' · ');
+
+              return Material(
+                color: Colors.transparent,
+                clipBehavior: Clip.antiAlias,
+                borderRadius: BorderRadius.circular(NaghmRadii.xl),
+                child: Ink(
+                  decoration: BoxDecoration(
+                    gradient: isHero ? palette.folderCard : null,
+                    color: isHero ? null : scheme.surfaceContainer,
+                    borderRadius: BorderRadius.circular(NaghmRadii.xl),
+                    border: Border.all(
+                      color: isHero
+                          ? NaghmColors.violet.withValues(alpha: 0.5)
+                          : scheme.outlineVariant.withValues(alpha: 0.6),
+                    ),
+                    boxShadow: isHero
+                        ? [
+                            BoxShadow(
+                              color:
+                                  NaghmColors.violet.withValues(alpha: 0.14),
+                              blurRadius: 24,
+                              offset: const Offset(0, 8),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: InkWell(
+                    onTap: () => onTap(e),
+                    onLongPress: () => onLongPress(e),
+                    borderRadius: BorderRadius.circular(NaghmRadii.xl),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              _FolderAvatar(
+                                style: icons.styleFor(e.path),
+                                imagePath: icons.imagePathFor(e.path),
+                                size: 28,
+                                radius: 8,
+                              ),
+                              const Spacer(),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  gradient: isHero ? palette.action : null,
+                                  color: isHero
+                                      ? null
+                                      : scheme.surfaceContainerHigh,
+                                  borderRadius:
+                                      BorderRadius.circular(NaghmRadii.pill),
+                                  border: isHero
+                                      ? null
+                                      : Border.all(
+                                          color: scheme.outlineVariant
+                                              .withValues(alpha: 0.6),
+                                        ),
+                                ),
+                                child: Text(
+                                  count,
+                                  style: NaghmText.monoMd.copyWith(
+                                    color: isHero
+                                        ? Colors.white
+                                        : scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                e.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: NaghmText.cardTitle
+                                    .copyWith(color: scheme.onSurface),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                sub,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: NaghmText.monoMd.copyWith(
+                                  color: isHero
+                                      ? scheme.secondary
+                                      : scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SectionList extends ConsumerWidget {
   const _SectionList({required this.sections});
   final List<MediaSection> sections;
@@ -1907,16 +2309,9 @@ class _SectionList extends ConsumerWidget {
       itemBuilder: (context, index) {
         final row = rows[index];
         return switch (row) {
-          _HeaderRow() => Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
-              child: Text(
-                '${row.title}  ·  ${row.count}',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: context.fg70,
-                ),
-              ),
+          _HeaderRow() => _SectionHeader(
+              title: row.title,
+              count: row.count,
             ),
           _TrackRow() => _TrackTile(
               key: ValueKey(row.item.path),
@@ -2477,6 +2872,7 @@ class _TrackTile extends ConsumerWidget {
     final fav = ref.watch(
       favoritesProvider.select((f) => f.contains(favKey(item))),
     );
+    final scheme = Theme.of(context).colorScheme;
 
     final deleteBg = Container(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -2517,29 +2913,30 @@ class _TrackTile extends ConsumerWidget {
         child: Row(
           children: [
             SizedBox(
-              width: 56,
-              height: 56,
+              width: 44,
+              height: 44,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
                   Artwork(
                     path: item.path,
-                    size: 56,
-                    radius: 13,
+                    size: 44,
+                    radius: 8,
                     isVideo: item.isVideo,
                   ),
                   if (active)
                     DecoratedBox(
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(8),
                         color: Colors.black54,
                       ),
-                      child: const Icon(Icons.graphic_eq_rounded, color: Colors.white),
+                      child:
+                          const Icon(Icons.graphic_eq_rounded, color: Colors.white),
                     ),
                 ],
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2548,16 +2945,18 @@ class _TrackTile extends ConsumerWidget {
                     item.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 16,
-                      color: active ? const Color(0xFF64B5FF) : context.fg,
+                    style: NaghmText.cardTitle.copyWith(
+                      color: scheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     '${item.ext.toUpperCase()} · ${formatSize(item.size)}',
-                    style: TextStyle(fontSize: 13, color: context.fg54),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: NaghmText.monoMd.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -2570,7 +2969,7 @@ class _TrackTile extends ConsumerWidget {
                 child: Icon(
                   fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                   size: 22,
-                  color: fav ? const Color(0xFFFF2D55) : context.fg38,
+                  color: fav ? scheme.tertiary : context.fg38,
                 ),
               ),
             ),
@@ -2681,7 +3080,9 @@ class _FavoritesBody extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(20, 22, 20, 2),
                 child: Row(
                   children: [
-                    Icon(row.icon, size: 20, color: const Color(0xFF64B5FF)),
+                    Icon(row.icon,
+                        size: 20,
+                        color: Theme.of(context).colorScheme.secondary),
                     const SizedBox(width: 8),
                     Text(
                       '${row.title}  ·  ${row.count}',
