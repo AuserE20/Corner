@@ -160,10 +160,10 @@ class NaghmPalette extends ThemeExtension<NaghmPalette> {
             NaghmColors.frameDarkB,
           ],
         ),
-        trackRowActive: const LinearGradient(
+        trackRowActive: LinearGradient(
           colors: [NaghmColors.trackDarkA, NaghmColors.darkSurface],
         ),
-        miniPlayer: const LinearGradient(
+        miniPlayer: LinearGradient(
           colors: [NaghmColors.miniDarkA, NaghmColors.darkSurface, NaghmColors.miniDarkB],
         ),
         progressTrack: NaghmColors.darkSurfaceHigh,
@@ -188,7 +188,7 @@ class NaghmPalette extends ThemeExtension<NaghmPalette> {
           colors: [Color(0x2E7C3AED), Color(0x007C3AED)],
           stops: [0.0, 0.58],
         ),
-        artworkFrame: const LinearGradient(
+        artworkFrame: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
@@ -197,7 +197,7 @@ class NaghmPalette extends ThemeExtension<NaghmPalette> {
             NaghmColors.lightSurfaceHigh,
           ],
         ),
-        folderCard: const LinearGradient(
+        folderCard: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
@@ -206,10 +206,10 @@ class NaghmPalette extends ThemeExtension<NaghmPalette> {
             Color(0xFFE3EEF8),
           ],
         ),
-        trackRowActive: const LinearGradient(
+        trackRowActive: LinearGradient(
           colors: [Color(0xFFEFE7FF), NaghmColors.lightSurface],
         ),
-        miniPlayer: const LinearGradient(
+        miniPlayer: LinearGradient(
           colors: [Color(0xFFEFE7FF), NaghmColors.lightSurface, Color(0xFFE3EEF8)],
         ),
         progressTrack: NaghmColors.lightSurfaceHigh,
@@ -267,19 +267,17 @@ abstract final class NaghmFonts {
 
 /// The exact type scale from the design (`fontSize / lineHeight`).
 abstract final class NaghmText {
-  static const _ls = <double, double>{
-    // letterSpacing per token
-    40: -0.75,
-    34: -0.5,
-    26: -0.35,
-    22: -0.25,
-    20: -0.15,
-    16: 0,
-    15: 0,
-    14: 0,
-    13: 0.1,
-    12: 0.25,
-  };
+  // letterSpacing per type token (size → tracking).
+  static double _tracking(double size) => switch (size) {
+        40 => -0.75,
+        34 => -0.5,
+        26 => -0.35,
+        22 => -0.25,
+        20 => -0.15,
+        13 => 0.1,
+        12 => 0.25,
+        _ => 0,
+      };
 
   static TextStyle _style(
     String family,
@@ -291,7 +289,7 @@ abstract final class NaghmText {
       fontFamily: family,
       fontSize: size,
       height: line / size,
-      letterSpacing: _ls[size],
+      letterSpacing: _tracking(size),
       fontWeight: weight,
       fontFamilyFallback: NaghmFonts.fallback,
     );
