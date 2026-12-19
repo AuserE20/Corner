@@ -303,7 +303,7 @@ class _FullPlayerPageState extends ConsumerState<FullPlayerPage> {
                             ? Icons.favorite_rounded
                             : Icons.favorite_border_rounded,
                         size: 46,
-                        tint: isFav ? const Color(0xFFFF2D55) : null,
+                        tint: isFav ? Theme.of(context).colorScheme.tertiary : null,
                         onPressed: () =>
                             ref.read(favoritesProvider.notifier).toggle(item),
                       ),
