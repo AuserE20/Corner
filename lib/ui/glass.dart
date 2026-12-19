@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -68,7 +68,7 @@ class GlassBackground extends ConsumerWidget {
                       cacheWidth: 24,
                       filterQuality: FilterQuality.high,
                       gaplessPlayback: true,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     ),
                   ),
                 _glow(const Alignment(-0.9, -0.85), const Color(0xFF6A4DFF), 0.42 * k, 520),
@@ -77,7 +77,7 @@ class GlassBackground extends ConsumerWidget {
               ],
             ),
           ),
-          if (child != null) child!,
+          ?child,
         ],
       ),
     );

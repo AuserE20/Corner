@@ -6,8 +6,9 @@
 ///
 ///  * [video_thumbnail](https://pub.dev/packages/video_thumbnail)
 ///
+library;
+
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 
@@ -17,7 +18,7 @@ enum ImageFormat { JPEG, PNG, WEBP }
 
 class VideoThumbnail {
   static const MethodChannel _channel =
-      const MethodChannel('plugins.justsoft.xyz/video_thumbnail');
+      MethodChannel('plugins.justsoft.xyz/video_thumbnail');
 
   /// Generates a thumbnail file under specified thumbnail folder or given full path and name which matches expected ext.
   /// The video can be a local video file, or an URL repreents iOS or Android native supported video format.
@@ -45,7 +46,7 @@ class VideoThumbnail {
       'timeMs': timeMs,
       'quality': quality
     };
-    return await _channel.invokeMethod('file', reqMap);
+    return _channel.invokeMethod('file', reqMap);
   }
 
   /// Generates a thumbnail image data in memory as UInt8List, it can be easily used by Image.memory(...).
@@ -71,6 +72,6 @@ class VideoThumbnail {
       'timeMs': timeMs,
       'quality': quality,
     };
-    return await _channel.invokeMethod('data', reqMap);
+    return _channel.invokeMethod('data', reqMap);
   }
 }

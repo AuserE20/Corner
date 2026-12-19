@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../state/providers.dart';
@@ -73,7 +73,7 @@ class Artwork extends ConsumerWidget {
                   fit: BoxFit.cover,
                   cacheWidth: (size * dpr).round(),
                   gaplessPlayback: true,
-                  errorBuilder: (_, __, ___) => _fallback(),
+                  errorBuilder: (_, _, _) => _fallback(),
                 )
               : _fallback(),
         ),

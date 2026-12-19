@@ -5,7 +5,7 @@ import 'dart:io';
 
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart' show ThemeMode;
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -460,7 +460,7 @@ final sectionsProvider = Provider<AsyncValue<List<MediaSection>>>((ref) {
         ];
       case SortMode.date:
         items.sort((a, b) => b.modified.compareTo(a.modified));
-        final groups = LinkedHashMap<String, List<MediaItem>>();
+        final groups = <String, List<MediaItem>>{};
         for (final i in items) {
           final m = (s.ar ? _months : _monthsEn)[i.modified.month - 1];
           final key = '$m ${i.modified.year}';
