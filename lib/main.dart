@@ -39,7 +39,7 @@ Future<void> main() async {
       builder: () => KornerAudioHandler(controller),
       config: AudioServiceConfig(
         androidNotificationChannelId: 'com.korner.music.audio',
-        androidNotificationChannelName: 'كورنر',
+        androidNotificationChannelName: 'Corner',
       ),
     );
   }
@@ -120,7 +120,7 @@ class _KornerAppState extends ConsumerState<KornerApp> {
         .whenData((all) => ref.read(playerProvider).restore(all));
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'كورنر',
+      title: 'Corner',
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       themeMode: mode,
