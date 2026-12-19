@@ -19,5 +19,19 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter analyze
+      - name: flutter analyze
+        run: |
+          set +e
+          flutter analyze > /tmp/analyze.log 2>&1
+          code=$?
+          {
+            echo '### flutter analyze output'
+            echo '```'
+            cat /tmp/analyze.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          head -50 /tmp/analyze.log | while IFS= read -r line; do
+            echo "::error::${line}"
+          done
+          exit $code
       - run: flutter test
