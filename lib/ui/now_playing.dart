@@ -115,7 +115,7 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
               _dragging ? Duration.zero : const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           transform: Matrix4.translationValues(0, _dragY, 0),
-          DecoratedBox(
+          child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: palette.miniPlayer,
                 borderRadius: BorderRadius.circular(NaghmRadii.xl),

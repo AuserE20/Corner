@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:ui' show ImageFilter;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -360,7 +359,7 @@ class _Header extends ConsumerWidget {
     final clips = allItems.where((i) => i.isVideo).length;
     final total = allItems.length;
     final favCount = favs?.length ?? 0;
-    final pad2 = (int n) => n.toString().padLeft(2, '0');
+    String pad2(int n) => n.toString().padLeft(2, '0');
 
     final (title, stats, accent) = switch (kind) {
       KindFilter.settings => (
