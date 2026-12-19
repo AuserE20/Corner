@@ -30,7 +30,7 @@ Future<Uint8List?> _videoFrame(String path) async {
     // AVFoundation على iOS بيدعم mp4/mov/m4v؛ mkv/avi/webm بترجع null ونعرض بديل.
     return await VideoThumbnail.thumbnailData(
       video: path,
-      imageFormat: ImageFormat.JPEG,
+      imageFormat: ImageFormat.jpeg,
       maxWidth: 360,
       quality: 75,
       timeMs: 1000,

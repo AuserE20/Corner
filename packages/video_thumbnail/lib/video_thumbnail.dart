@@ -6,7 +6,7 @@
 ///
 ///  * [video_thumbnail](https://pub.dev/packages/video_thumbnail)
 ///
-library;
+library video_thumbnail;
 
 import 'dart:async';
 
@@ -14,7 +14,7 @@ import 'package:flutter/services.dart';
 
 /// Support most popular image formats.
 /// Uses libwebp to encode WebP image on iOS platform.
-enum ImageFormat { JPEG, PNG, WEBP }
+enum ImageFormat { jpeg, png, webp }
 
 class VideoThumbnail {
   static const MethodChannel _channel =
@@ -29,7 +29,7 @@ class VideoThumbnail {
       {required String video,
       Map<String, String>? headers,
       String? thumbnailPath,
-      ImageFormat imageFormat = ImageFormat.PNG,
+      ImageFormat imageFormat = ImageFormat.png,
       int maxHeight = 0,
       int maxWidth = 0,
       int timeMs = 0,
@@ -56,7 +56,7 @@ class VideoThumbnail {
   static Future<Uint8List?> thumbnailData({
     required String video,
     Map<String, String>? headers,
-    ImageFormat imageFormat = ImageFormat.PNG,
+    ImageFormat imageFormat = ImageFormat.png,
     int maxHeight = 0,
     int maxWidth = 0,
     int timeMs = 0,
