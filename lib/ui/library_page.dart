@@ -2313,11 +2313,10 @@ class _MoveFolderSheetState extends ConsumerState<_MoveFolderSheet> {
     );
     ctrl.dispose();
     if (name == null || name.isEmpty || !mounted) return;
-    final clean = name.replaceAll(RegExp(r'[\\/:*?"<>|]+'), '').trim();
-    if (clean.isEmpty) return;
-    final root = await libraryRootPath();
-    await Directory(p.join(root, clean)).create(recursive: true);
-    if (mounted) Navigator.of(context).pop(clean);
+    final created = await ref
+        .read(libraryProvider.notifier)
+        .createFolder(name);
+    if (created != null && mounted) Navigator.of(context).pop(created);
   }
 
   @override

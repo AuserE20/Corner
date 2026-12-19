@@ -12,6 +12,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../core/library_paths.dart';
 import '../models/media_item.dart';
 import '../services/importer.dart' as importer;
 import '../services/importer.dart' show ImportResult;
@@ -70,21 +71,28 @@ class LibraryNotifier extends AsyncNotifier<List<MediaItem>> {
   /// يضيف ملفات جوّه فولدر معيّن (مسار نسبي من جذر المكتبة).
   Future<ImportResult> importFilesInto(String relFolder) async {
     final root = await libraryRootPath();
-    final r = await importer.importFiles(p.join(root, relFolder));
+    final destDir = resolveLibraryPath(root, relFolder);
+    if (destDir == null) {
+      throw ArgumentError.value(
+        relFolder,
+        'relFolder',
+        'Must stay within library root',
+      );
+    }
+    final r = await importer.importFiles(destDir);
     await refresh();
     return r;
   }
 
   /// ينشئ فولدر جديد داخل المكتبة (أو داخل فولدر أب) ويحدّث القائمة.
   Future<String?> createFolder(String rawName, {String parent = ''}) async {
-    final clean = rawName
-        .replaceAll(RegExp(r'[\\/:*?"<>|]+'), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-    if (clean.isEmpty) return null;
+    final clean = sanitizeLibraryFolderName(rawName);
+    if (clean == null) return null;
     final root = await libraryRootPath();
     final rel = parent.isEmpty ? clean : p.join(parent, clean);
-    await Directory(p.join(root, rel)).create(recursive: true);
+    final folderPath = resolveLibraryPath(root, rel);
+    if (folderPath == null) return null;
+    await Directory(folderPath).create(recursive: true);
     await refresh();
     return rel;
   }
@@ -93,7 +101,11 @@ class LibraryNotifier extends AsyncNotifier<List<MediaItem>> {
   Future<bool> deleteEmptyFolder(String relFolder) async {
     if (relFolder.isEmpty || isDownloadsFolder(relFolder)) return false;
     final root = await libraryRootPath();
-    final dir = Directory(p.join(root, relFolder));
+    final folderPath = resolveLibraryPath(root, relFolder);
+    if (folderPath == null || folderPath == p.normalize(p.absolute(root))) {
+      return false;
+    }
+    final dir = Directory(folderPath);
     if (!await dir.exists()) return false;
     try {
       await dir.delete(recursive: false);
@@ -127,7 +139,8 @@ class LibraryNotifier extends AsyncNotifier<List<MediaItem>> {
   Future<int> moveItems(List<MediaItem> items, String destRelFolder) async {
     if (items.isEmpty) return 0;
     final root = await libraryRootPath();
-    final destDir = destRelFolder.isEmpty ? root : p.join(root, destRelFolder);
+    final destDir = resolveLibraryPath(root, destRelFolder);
+    if (destDir == null) return 0;
     await Directory(destDir).create(recursive: true);
 
     var moved = 0;
