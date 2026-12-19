@@ -35,6 +35,13 @@ void openFullPlayer(BuildContext context) {
   );
 }
 
+/// تنسيق m:ss للوقت المنقضي/الإجمالي في الميني بلاير.
+String _mmss(Duration d) {
+  final m = d.inMinutes.toString().padLeft(2, '0');
+  final s = (d.inSeconds % 60).toString().padLeft(2, '0');
+  return '$m:$s';
+}
+
 class MiniPlayer extends ConsumerStatefulWidget {
   const MiniPlayer({super.key});
 
@@ -62,6 +69,17 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
     final playing = ref.watch(playingProvider).value ?? false;
     final ctrl = ref.watch(playerProvider);
     if (item == null) return const SizedBox.shrink();
+
+    final scheme = Theme.of(context).colorScheme;
+    final palette = Theme.of(context).extension<NaghmPalette>()!;
+    final pos = ref.watch(positionProvider).value ?? Duration.zero;
+    final dur = ref.watch(durationProvider).value ?? Duration.zero;
+    // من غير مدة معروفة (ملف غريب/بث) — الشريط ممتلئ زي التصميم.
+    final double frac = dur.inMilliseconds > 0
+        ? (pos.inMilliseconds / dur.inMilliseconds).clamp(0.0, 1.0).toDouble()
+        : 1.0;
+    final elapsed = _mmss(pos);
+    final total = _mmss(dur);
 
     final opacity = (1 - (_dragY / 110)).clamp(0.35, 1.0);
 
@@ -97,43 +115,138 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
               _dragging ? Duration.zero : const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           transform: Matrix4.translationValues(0, _dragY, 0),
-          child: Glass(
-            interactive: true,
-            radius: 34,
-            padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
-            child: Row(
-              children: [
-                Artwork(
-                  path: item.path,
-                  size: 46,
-                  radius: 23,
-                  isVideo: item.isVideo,
+          DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: palette.miniPlayer,
+                borderRadius: BorderRadius.circular(NaghmRadii.xl),
+                border: Border.all(
+                  color: NaghmColors.violet.withValues(alpha: 0.4),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    item.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.45),
+                    blurRadius: 28,
+                    offset: const Offset(0, 8),
                   ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(NaghmRadii.xl),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // شريط التقدّم العلوي: تدرّج الهوية الثلاثي على عرض الفعل.
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: (frac * 1000).round(),
+                          child: Container(
+                            height: 4,
+                            decoration: BoxDecoration(
+                              gradient: palette.accent,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 1000 - (frac * 1000).round(),
+                          child: const SizedBox(height: 4),
+                        ),
+                      ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Row(
+                        children: [
+                          Artwork(
+                            path: item.path,
+                            size: 44,
+                            radius: 8,
+                            isVideo: item.isVideo,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  item.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: NaghmText.cardTitle
+                                      .copyWith(color: scheme.onSurface),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '$elapsed · $total',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: NaghmText.monoMd.copyWith(
+                                    color: scheme.secondary,
+                                    letterSpacing: 0,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          // زر التشغيل/الإيقاف بتدرّج الإجراءات.
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: ctrl.player.playOrPause,
+                            child: Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: palette.action,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: NaghmColors.violetDeep
+                                        .withValues(alpha: 0.4),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: Icon(
+                                playing
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                                size: 20,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: ctrl.player.next,
+                            child: Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: scheme.surfaceContainerHigh,
+                                border: Border.all(
+                                  color: scheme.outlineVariant
+                                      .withValues(alpha: 0.6),
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.skip_next_rounded,
+                                size: 20,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  icon: Icon(
-                    playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                    size: 30,
-                  ),
-                  color: context.fg,
-                  onPressed: ctrl.player.playOrPause,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.skip_next_rounded, size: 30),
-                  color: context.fg,
-                  onPressed: ctrl.player.next,
-                ),
-              ],
+              ),
             ),
-          ),
         ),
       ),
     );

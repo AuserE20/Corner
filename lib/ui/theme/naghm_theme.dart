@@ -309,6 +309,11 @@ abstract final class NaghmText {
       _style(NaghmFonts.ui, 20, 26, FontWeight.w600);
   static TextStyle get titleMd =>
       _style(NaghmFonts.ui, 16, 22, FontWeight.w700);
+
+  /// عناوين الكروت (تراك/فولدرات): حجم title-md بخط العرض
+  /// — التصميم يشغّل `font-headline` مع مقاس title-md.
+  static TextStyle get cardTitle =>
+      _style(NaghmFonts.display, 16, 22, FontWeight.w700);
   static TextStyle get bodyLg =>
       _style(NaghmFonts.ui, 15, 22, FontWeight.w500);
   static TextStyle get bodyMd =>
