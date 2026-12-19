@@ -22,8 +22,10 @@ jobs:
       - name: flutter analyze
         run: |
           set +e
-          { flutter --version; echo '--- analyze ---'; flutter analyze; } > /tmp/analyze.log 2>&1
+          flutter analyze > /tmp/raw.log 2>&1
           code=$?
+          sed -n '/^Analyzing/,$p' /tmp/raw.log > /tmp/analyze.log
+          if [ ! -s /tmp/analyze.log ]; then cp /tmp/raw.log /tmp/analyze.log; fi
           {
             echo '### flutter analyze (exit '"$code"')'
             echo '```'
@@ -32,9 +34,13 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           python3 - "$code" <<'PY'
           import pathlib, sys
-          log = pathlib.Path('/tmp/analyze.log').read_text(errors='replace')
-          esc = log.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
-          print(f"::error title=flutter analyze (exit {sys.argv[1]})::{esc}")
+          code = sys.argv[1]
+          lines = pathlib.Path('/tmp/analyze.log').read_text(errors='replace').splitlines()
+          CHUNK = 40
+          chunks = [lines[i:i + CHUNK] for i in range(0, max(len(lines), 1), CHUNK)]
+          for n, chunk in enumerate(chunks, 1):
+              esc = '\n'.join(chunk).replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f"::error title=flutter analyze exit {code} (part {n}/{len(chunks)})::{esc}")
           PY
           exit $code
       - run: flutter test
