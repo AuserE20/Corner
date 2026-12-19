@@ -26,7 +26,29 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
       - run: flutter pub get
-      - run: flutter build apk --release
+      - name: flutter build apk --release
+        run: |
+          set +e
+          flutter build apk --release > /tmp/raw.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            python3 - "$code" <<'PY'
+          import pathlib, re, sys
+          code = sys.argv[1]
+          text = pathlib.Path('/tmp/raw.log').read_text(errors='replace')
+          m = re.search(r'(?s)(\* What went wrong:.*?)(\n\* Try:|\n\* Get more help:|$)', text)
+          block = m.group(1) if m else ''
+          tail = '\n'.join(text.splitlines()[-120:])
+          out = (('WHAT WENT WRONG:\n' + block + '\n\n') if block else '') + 'TAIL:\n' + tail
+          LIMIT = 3000
+          chunks = [out[i:i + LIMIT] for i in range(0, max(len(out), 1), LIMIT)]
+          for n, chunk in enumerate(chunks, 1):
+              esc = chunk.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f"::error title=apk build exit {code} (part {n}/{len(chunks)})::{esc}")
+          PY
+            tail -60 /tmp/raw.log
+          fi
+          exit $code
       - uses: actions/upload-artifact@v4
         with:
           name: naghm-apk
