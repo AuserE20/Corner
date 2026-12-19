@@ -22,16 +22,19 @@ jobs:
       - name: flutter analyze
         run: |
           set +e
-          flutter analyze > /tmp/analyze.log 2>&1
+          { flutter --version; echo '--- analyze ---'; flutter analyze; } > /tmp/analyze.log 2>&1
           code=$?
           {
-            echo '### flutter analyze output'
+            echo '### flutter analyze (exit '"$code"')'
             echo '```'
             cat /tmp/analyze.log
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          head -50 /tmp/analyze.log | while IFS= read -r line; do
-            echo "::error::${line}"
-          done
+          python3 - "$code" <<'PY'
+          import pathlib, sys
+          log = pathlib.Path('/tmp/analyze.log').read_text(errors='replace')
+          esc = log.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print(f"::error title=flutter analyze (exit {sys.argv[1]})::{esc}")
+          PY
           exit $code
       - run: flutter test
