@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:ui' show ImageFilter;
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -639,7 +639,7 @@ Future<void> _showMenu(
     transitionDuration: const Duration(milliseconds: 420),
     // من غير transform على الزجاج: الحجم نفسه بيتفتح من زرار ⋯ (الأنيميشن جوّه pageBuilder)
     transitionBuilder: (ctx, anim, _, child) => child,
-    pageBuilder: (ctx, animation, __) {
+    pageBuilder: (ctx, animation, _) {
       final t = CurvedAnimation(
         parent: animation,
         curve: Curves.easeOutBack,
@@ -2000,9 +2000,9 @@ class _SectionList extends ConsumerWidget {
           padding: const EdgeInsets.all(32),
           child: Text(
             s.t(
-              'مفيش ملفات لسه.\nاستورد أغانيك من زرار الاستيراد، أو حطها في فولدر Korner '
+              'مفيش ملفات لسه.\nاستورد أغانيك من زرار الاستيراد، أو حطها في فولدر Corner '
                   'وبعدها اضغط تحديث. الفولدرات هتتحفظ زي ما هي.',
-              'No files yet.\nMove your files from the Files app → On My iPhone → Shaghal, '
+              'No files yet.\nMove your files into the Corner folder on your device, '
                   'then tap Refresh. Folders are kept as they are.',
             ),
             textAlign: TextAlign.center,
@@ -2313,11 +2313,10 @@ class _MoveFolderSheetState extends ConsumerState<_MoveFolderSheet> {
     );
     ctrl.dispose();
     if (name == null || name.isEmpty || !mounted) return;
-    final clean = name.replaceAll(RegExp(r'[\\/:*?"<>|]+'), '').trim();
-    if (clean.isEmpty) return;
-    final root = await libraryRootPath();
-    await Directory(p.join(root, clean)).create(recursive: true);
-    if (mounted) Navigator.of(context).pop(clean);
+    final created = await ref
+        .read(libraryProvider.notifier)
+        .createFolder(name);
+    if (created != null && mounted) Navigator.of(context).pop(created);
   }
 
   @override

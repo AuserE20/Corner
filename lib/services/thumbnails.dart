@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:audio_metadata_reader/audio_metadata_reader.dart';
 import 'package:flutter/foundation.dart';
@@ -31,7 +30,7 @@ Future<Uint8List?> _videoFrame(String path) async {
     // AVFoundation على iOS بيدعم mp4/mov/m4v؛ mkv/avi/webm بترجع null ونعرض بديل.
     return await VideoThumbnail.thumbnailData(
       video: path,
-      imageFormat: ImageFormat.JPEG,
+      imageFormat: ImageFormat.jpeg,
       maxWidth: 360,
       quality: 75,
       timeMs: 1000,

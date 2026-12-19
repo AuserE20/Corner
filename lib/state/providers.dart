@@ -5,13 +5,14 @@ import 'dart:io';
 
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart' show ThemeMode;
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../core/library_paths.dart';
 import '../models/media_item.dart';
 import '../services/importer.dart' as importer;
 import '../services/importer.dart' show ImportResult;
@@ -70,21 +71,28 @@ class LibraryNotifier extends AsyncNotifier<List<MediaItem>> {
   /// يضيف ملفات جوّه فولدر معيّن (مسار نسبي من جذر المكتبة).
   Future<ImportResult> importFilesInto(String relFolder) async {
     final root = await libraryRootPath();
-    final r = await importer.importFiles(p.join(root, relFolder));
+    final destDir = resolveLibraryPath(root, relFolder);
+    if (destDir == null) {
+      throw ArgumentError.value(
+        relFolder,
+        'relFolder',
+        'Must stay within library root',
+      );
+    }
+    final r = await importer.importFiles(destDir);
     await refresh();
     return r;
   }
 
   /// ينشئ فولدر جديد داخل المكتبة (أو داخل فولدر أب) ويحدّث القائمة.
   Future<String?> createFolder(String rawName, {String parent = ''}) async {
-    final clean = rawName
-        .replaceAll(RegExp(r'[\\/:*?"<>|]+'), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-    if (clean.isEmpty) return null;
+    final clean = sanitizeLibraryFolderName(rawName);
+    if (clean == null) return null;
     final root = await libraryRootPath();
     final rel = parent.isEmpty ? clean : p.join(parent, clean);
-    await Directory(p.join(root, rel)).create(recursive: true);
+    final folderPath = resolveLibraryPath(root, rel);
+    if (folderPath == null) return null;
+    await Directory(folderPath).create(recursive: true);
     await refresh();
     return rel;
   }
@@ -93,7 +101,11 @@ class LibraryNotifier extends AsyncNotifier<List<MediaItem>> {
   Future<bool> deleteEmptyFolder(String relFolder) async {
     if (relFolder.isEmpty || isDownloadsFolder(relFolder)) return false;
     final root = await libraryRootPath();
-    final dir = Directory(p.join(root, relFolder));
+    final folderPath = resolveLibraryPath(root, relFolder);
+    if (folderPath == null || folderPath == p.normalize(p.absolute(root))) {
+      return false;
+    }
+    final dir = Directory(folderPath);
     if (!await dir.exists()) return false;
     try {
       await dir.delete(recursive: false);
@@ -127,7 +139,8 @@ class LibraryNotifier extends AsyncNotifier<List<MediaItem>> {
   Future<int> moveItems(List<MediaItem> items, String destRelFolder) async {
     if (items.isEmpty) return 0;
     final root = await libraryRootPath();
-    final destDir = destRelFolder.isEmpty ? root : p.join(root, destRelFolder);
+    final destDir = resolveLibraryPath(root, destRelFolder);
+    if (destDir == null) return 0;
     await Directory(destDir).create(recursive: true);
 
     var moved = 0;
@@ -188,11 +201,28 @@ class LibraryNotifier extends AsyncNotifier<List<MediaItem>> {
   }
 }
 
+/// ينشئ مجلد المكتبة باسم Corner تحت المسار المعطى، ويرحّل مجلد Korner القديم
+/// (اسم التطبيق قبل إعادة التسمية) لو لسه موجود. لو الترحيل فشل بنرجع المسار
+/// القديم عشان ملفات المستخدم ما تضيّش.
+String _libraryRootUnder(String basePath) {
+  final root = p.join(basePath, 'Corner');
+  final legacy = p.join(basePath, 'Korner');
+  if (!Directory(root).existsSync() && Directory(legacy).existsSync()) {
+    try {
+      Directory(legacy).renameSync(root);
+    } on FileSystemException {
+      return legacy;
+    }
+  }
+  Directory(root).createSync(recursive: true);
+  return root;
+}
+
 /// جذر المكتبة. iOS: Documents بتاع التطبيق (بيظهر في تطبيق «الملفات»).
-/// أندرويد: فولدر Shaghal جوّه مساحة التطبيق الخارجية (بتبان على الكمبيوتر بكابل
+/// أندرويد: فولدر Corner جوّه مساحة التطبيق الخارجية (بتبان على الكمبيوتر بكابل
 /// USB وفي أي file manager بيوصل لـ Android/data)، وبيرجع لمساحة التطبيق الداخلية
 /// لو مفيش مساحة خارجية.
-/// غير كده (للتجربة على Windows): فولدر Shaghal جوّه Documents.
+/// غير كده (للتجربة على Windows): فولدر Corner جوّه Documents.
 Future<String> libraryRootPath() async {
   if (Platform.isAndroid) {
     Directory? base;
@@ -202,15 +232,11 @@ Future<String> libraryRootPath() async {
       base = null;
     }
     base ??= await getApplicationDocumentsDirectory();
-    final root = p.join(base.path, 'Korner');
-    Directory(root).createSync(recursive: true);
-    return root;
+    return _libraryRootUnder(base.path);
   }
   final docs = await getApplicationDocumentsDirectory();
   if (!Platform.isIOS) {
-    final root = p.join(docs.path, 'Korner');
-    Directory(root).createSync(recursive: true);
-    return root;
+    return _libraryRootUnder(docs.path);
   }
   // iOS بيعرض فولدر التطبيق في «الملفات» بس لما يبقى فيه ملف، فبنحط README.
   final readme = File(p.join(docs.path, 'README.txt'));
@@ -434,7 +460,7 @@ final sectionsProvider = Provider<AsyncValue<List<MediaSection>>>((ref) {
         ];
       case SortMode.date:
         items.sort((a, b) => b.modified.compareTo(a.modified));
-        final groups = LinkedHashMap<String, List<MediaItem>>();
+        final groups = <String, List<MediaItem>>{};
         for (final i in items) {
           final m = (s.ar ? _months : _monthsEn)[i.modified.month - 1];
           final key = '$m ${i.modified.year}';
@@ -765,7 +791,7 @@ final thumbProvider = FutureProvider.family<String?, String>(
 
 // ───────────────────────── التحميل والمشاركة ─────────────────────────
 
-/// رابط جاي من Share Sheet أو Deep Link (shaghal://download?url=...).
+/// رابط جاي من Share Sheet أو Deep Link — محجوز لاستيراد قادم، غير مستخدم حاليًا.
 class IncomingShareUrlNotifier extends Notifier<String?> {
   @override
   String? build() => null;

@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart';
@@ -39,7 +39,7 @@ Future<void> main() async {
       builder: () => KornerAudioHandler(controller),
       config: AudioServiceConfig(
         androidNotificationChannelId: 'com.korner.music.audio',
-        androidNotificationChannelName: 'كورنر',
+        androidNotificationChannelName: 'Corner',
       ),
     );
   }
@@ -120,7 +120,7 @@ class _KornerAppState extends ConsumerState<KornerApp> {
         .whenData((all) => ref.read(playerProvider).restore(all));
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'كورنر',
+      title: 'Corner',
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       themeMode: mode,
