@@ -2726,6 +2726,39 @@ class _FavoritesBody extends ConsumerWidget {
 
 // ───────────────────────── الإعدادات ─────────────────────────
 
+/// صف ثابت في «حول»: اسم المطوّر من غير سهم ولا أكشن.
+class _CreditRow extends StatelessWidget {
+  const _CreditRow({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 52,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            Icon(icon, size: 22, color: context.fg54),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: context.fg70,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _SettingsGroup extends StatelessWidget {
   const _SettingsGroup({required this.title, required this.children});
   final String title;
@@ -2917,6 +2950,11 @@ class _SettingsBody extends ConsumerWidget {
         _SettingsGroup(
           title: s.t('حول', 'About'),
           children: [
+            _CreditRow(
+              icon: Icons.person_outline_rounded,
+              label: s.t('تطوير Amr Mostafa Elgendy',
+                  'Developed by Amr Mostafa Elgendy'),
+            ),
             _NavRow(
               icon: Icons.description_outlined,
               label: s.t('شروط الخدمة', 'Terms of Service'),

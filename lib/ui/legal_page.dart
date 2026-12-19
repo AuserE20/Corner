@@ -5,10 +5,10 @@ import '../state/providers.dart';
 import 'glass.dart';
 
 // ───── املأ القيم دي قبل الرفع على App Store ─────
-const kDeveloperName = 'Youssef Alkhodary';
-const kContactEmail = 'yalkhodary1@gmail.com';
+const kDeveloperName = 'Amr Mostafa Elgendy';
+const kContactEmail = 'Amrelgendy900@gmail.com';
 const kGoverningLaw = 'Egypt';
-const kTermsUpdated = '2026-11-09';
+const kTermsUpdated = '2026-12-19';
 
 class _Sec {
   const _Sec(this.title, this.body, [this.bullets = const []]);
