@@ -2000,9 +2000,9 @@ class _SectionList extends ConsumerWidget {
           padding: const EdgeInsets.all(32),
           child: Text(
             s.t(
-              'مفيش ملفات لسه.\nاستورد أغانيك من زرار الاستيراد، أو حطها في فولدر Corner '
+              'مفيش ملفات لسه.\nاستورد أغانيك من زرار الاستيراد، أو حطها في فولدر Naghm '
                   'وبعدها اضغط تحديث. الفولدرات هتتحفظ زي ما هي.',
-              'No files yet.\nMove your files into the Corner folder on your device, '
+              'No files yet.\nMove your files into the Naghm folder on your device, '
                   'then tap Refresh. Folders are kept as they are.',
             ),
             textAlign: TextAlign.center,

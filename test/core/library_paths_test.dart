@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:korner/core/library_paths.dart';
+import 'package:naghm/core/library_paths.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -16,7 +16,7 @@ void main() {
   });
 
   group('resolveLibraryPath', () {
-    final root = p.absolute(p.join('tmp', 'korner-library'));
+    final root = p.absolute(p.join('tmp', 'naghm-library'));
 
     test('accepts a path within the library root', () {
       expect(

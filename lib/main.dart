@@ -36,10 +36,10 @@ Future<void> main() async {
     final session = await AudioSession.instance;
     await session.configure(AudioSessionConfiguration.music());
     await AudioService.init(
-      builder: () => KornerAudioHandler(controller),
+      builder: () => NaghmAudioHandler(controller),
       config: AudioServiceConfig(
         androidNotificationChannelId: 'com.korner.music.audio',
-        androidNotificationChannelName: 'Corner',
+        androidNotificationChannelName: 'Naghm',
       ),
     );
   }
@@ -47,7 +47,7 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [playerProvider.overrideWithValue(controller)],
-      child: const KornerApp(),
+      child: const NaghmApp(),
     ),
   );
 }
@@ -100,14 +100,14 @@ class _NoParallaxTransitions extends PageTransitionsBuilder {
   }
 }
 
-class KornerApp extends ConsumerStatefulWidget {
-  const KornerApp({super.key});
+class NaghmApp extends ConsumerStatefulWidget {
+  const NaghmApp({super.key});
 
   @override
-  ConsumerState<KornerApp> createState() => _KornerAppState();
+  ConsumerState<NaghmApp> createState() => _NaghmAppState();
 }
 
-class _KornerAppState extends ConsumerState<KornerApp> {
+class _NaghmAppState extends ConsumerState<NaghmApp> {
   @override
   Widget build(BuildContext context) {
     final mode = ref.watch(themeModeProvider);
@@ -120,7 +120,7 @@ class _KornerAppState extends ConsumerState<KornerApp> {
         .whenData((all) => ref.read(playerProvider).restore(all));
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Corner',
+      title: 'Naghm',
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       themeMode: mode,

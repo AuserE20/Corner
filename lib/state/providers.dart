@@ -201,17 +201,21 @@ class LibraryNotifier extends AsyncNotifier<List<MediaItem>> {
   }
 }
 
-/// ينشئ مجلد المكتبة باسم Corner تحت المسار المعطى، ويرحّل مجلد Korner القديم
-/// (اسم التطبيق قبل إعادة التسمية) لو لسه موجود. لو الترحيل فشل بنرجع المسار
+/// ينشئ مجلد المكتبة باسم Naghm تحت المسار المعطى، ويرحّل مجلدات الأسماء
+/// السابقة (Corner ثم Korner) لو لسه موجودة. لو الترحيل فشل بنرجع المسار
 /// القديم عشان ملفات المستخدم ما تضيّش.
 String _libraryRootUnder(String basePath) {
-  final root = p.join(basePath, 'Corner');
-  final legacy = p.join(basePath, 'Korner');
-  if (!Directory(root).existsSync() && Directory(legacy).existsSync()) {
-    try {
-      Directory(legacy).renameSync(root);
-    } on FileSystemException {
-      return legacy;
+  final root = p.join(basePath, 'Naghm');
+  if (!Directory(root).existsSync()) {
+    for (final legacyName in const ['Corner', 'Korner']) {
+      final legacy = p.join(basePath, legacyName);
+      if (!Directory(legacy).existsSync()) continue;
+      try {
+        Directory(legacy).renameSync(root);
+        break;
+      } on FileSystemException {
+        return legacy;
+      }
     }
   }
   Directory(root).createSync(recursive: true);
@@ -219,10 +223,10 @@ String _libraryRootUnder(String basePath) {
 }
 
 /// جذر المكتبة. iOS: Documents بتاع التطبيق (بيظهر في تطبيق «الملفات»).
-/// أندرويد: فولدر Corner جوّه مساحة التطبيق الخارجية (بتبان على الكمبيوتر بكابل
+/// أندرويد: فولدر Naghm جوّه مساحة التطبيق الخارجية (بتبان على الكمبيوتر بكابل
 /// USB وفي أي file manager بيوصل لـ Android/data)، وبيرجع لمساحة التطبيق الداخلية
 /// لو مفيش مساحة خارجية.
-/// غير كده (للتجربة على Windows): فولدر Corner جوّه Documents.
+/// غير كده (للتجربة على Windows): فولدر Naghm جوّه Documents.
 Future<String> libraryRootPath() async {
   if (Platform.isAndroid) {
     Directory? base;
