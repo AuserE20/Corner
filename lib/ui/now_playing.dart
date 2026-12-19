@@ -135,23 +135,28 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // شريط التقدّم العلوي: تدرّج الهوية الثلاثي على عرض الفعل.
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: (frac * 1000).round(),
-                          child: Container(
-                            height: 4,
-                            decoration: BoxDecoration(
-                              gradient: palette.accent,
+                    // شريط التقدّم العلوي: تدرّج الهوية الثلاثي على عرض
+                    // الفعل — دايماً LTR زي سكروبر التصميم.
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: SizedBox(
+                        height: 4,
+                        width: double.infinity,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: frac,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: palette.accent,
+                                ),
+                              ),
                             ),
-                          ),
+                          ],
                         ),
-                        Expanded(
-                          flex: 1000 - (frac * 1000).round(),
-                          child: const SizedBox(height: 4),
-                        ),
-                      ],
+                      ),
                     ),
                     Padding(
                       padding: const EdgeInsets.all(10),
