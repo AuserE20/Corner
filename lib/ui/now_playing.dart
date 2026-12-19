@@ -277,14 +277,12 @@ class _CircleBtn extends StatelessWidget {
     required this.iconSize,
     required this.color,
     required this.onTap,
-    this.size = 36,
   });
 
   final IconData icon;
   final double iconSize;
   final Color color;
   final VoidCallback onTap;
-  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -296,8 +294,8 @@ class _CircleBtn extends StatelessWidget {
         onTap: onTap,
         hoverColor: scheme.surfaceContainerHigh,
         child: Container(
-          width: size,
-          height: size,
+          width: 36,
+          height: 36,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
