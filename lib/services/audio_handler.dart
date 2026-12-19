@@ -9,8 +9,8 @@ import '../services/thumbnails.dart';
 import '../state/providers.dart' show PlayerController;
 
 /// يربط مشغّل media_kit بـ Control Center وشاشة القفل وأزرار السماعات.
-class KornerAudioHandler extends BaseAudioHandler with SeekHandler {
-  KornerAudioHandler(this._c) {
+class NaghmAudioHandler extends BaseAudioHandler with SeekHandler {
+  NaghmAudioHandler(this._c) {
     final pl = _c.player;
     pl.stream.playlist.listen((_) {
       _updateItem();

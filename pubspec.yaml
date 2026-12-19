@@ -1,5 +1,5 @@
-name: korner
-description: "Corner: a black music player for Android, built from Youssef Alkhodary's Shaghal (MIT)."
+name: naghm
+description: "Naghm: a black music player for Android, built from Youssef Alkhodary's Shaghal (MIT)."
 publish_to: 'none'
 version: 1.0.0+1
 
