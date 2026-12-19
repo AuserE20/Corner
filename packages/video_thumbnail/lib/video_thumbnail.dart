@@ -6,7 +6,7 @@
 ///
 ///  * [video_thumbnail](https://pub.dev/packages/video_thumbnail)
 ///
-library video_thumbnail;
+library;
 
 import 'dart:async';
 
