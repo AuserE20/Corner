@@ -20,5 +20,22 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter analyze
+      - name: flutter analyze
+        run: |
+          set +e
+          flutter analyze > /tmp/raw.log 2>&1
+          code=$?
+          sed -n '/^Analyzing/,$p' /tmp/raw.log > /tmp/analyze.log
+          if [ ! -s /tmp/analyze.log ]; then cp /tmp/raw.log /tmp/analyze.log; fi
+          python3 - "$code" <<'PY'
+          import pathlib, sys
+          code = sys.argv[1]
+          text = pathlib.Path('/tmp/analyze.log').read_text(errors='replace')
+          LIMIT = 3000
+          chunks = [text[i:i + LIMIT] for i in range(0, max(len(text), 1), LIMIT)]
+          for n, chunk in enumerate(chunks, 1):
+              esc = chunk.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f"::error title=flutter analyze exit {code} (part {n}/{len(chunks)})::{esc}")
+          PY
+          exit $code
       - run: flutter test
