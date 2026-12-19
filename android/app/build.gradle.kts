@@ -14,7 +14,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.korner.music"
+    namespace = "com.naghm.music"
     compileSdk = flutter.compileSdkVersion
     // path_provider_android pulls in `jni`, which compiles a small native shim.
     ndkVersion = "28.2.13676358"
@@ -26,7 +26,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.korner.music"
+        applicationId = "com.naghm.music"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // ffmpeg_kit and media_kit both need API 24 or newer.

@@ -1,4 +1,4 @@
-package com.korner.music
+package com.naghm.music
 
 import com.ryanheise.audioservice.AudioServiceActivity
 

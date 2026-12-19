@@ -201,23 +201,9 @@ class LibraryNotifier extends AsyncNotifier<List<MediaItem>> {
   }
 }
 
-/// ينشئ مجلد المكتبة باسم Naghm تحت المسار المعطى، ويرحّل مجلدات الأسماء
-/// السابقة (Corner ثم Korner) لو لسه موجودة. لو الترحيل فشل بنرجع المسار
-/// القديم عشان ملفات المستخدم ما تضيّش.
+/// ينشئ مجلد المكتبة باسم Naghm تحت المسار المعطى ويرجعه.
 String _libraryRootUnder(String basePath) {
   final root = p.join(basePath, 'Naghm');
-  if (!Directory(root).existsSync()) {
-    for (final legacyName in const ['Corner', 'Korner']) {
-      final legacy = p.join(basePath, legacyName);
-      if (!Directory(legacy).existsSync()) continue;
-      try {
-        Directory(legacy).renameSync(root);
-        break;
-      } on FileSystemException {
-        return legacy;
-      }
-    }
-  }
   Directory(root).createSync(recursive: true);
   return root;
 }
