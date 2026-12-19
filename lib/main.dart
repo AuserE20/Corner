@@ -39,7 +39,7 @@ Future<void> main() async {
     await AudioService.init(
       builder: () => NaghmAudioHandler(controller),
       config: AudioServiceConfig(
-        androidNotificationChannelId: 'com.korner.music.audio',
+        androidNotificationChannelId: 'com.naghm.music.audio',
         androidNotificationChannelName: 'Naghm',
       ),
     );

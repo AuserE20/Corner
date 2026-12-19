@@ -337,7 +337,7 @@ abstract final class NaghmSpacing {
   static const double pageMargin = 20;
 }
 
-/// Corner radii from the design.
+/// Radii for rounded shapes, from the design.
 abstract final class NaghmRadii {
   static const double sm = 6;
   static const double md = 10;
